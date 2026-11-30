@@ -184,6 +184,47 @@ function GiftModal({ row, day, defaultTokens, onClose }) {
   );
 }
 
+function EligibleUsersList({ sample, eligibleCount }) {
+  const rows = Array.isArray(sample) ? sample : [];
+  if (!rows.length) {
+    return <p className="mt-2 text-xs text-ink-500">No eligible users.</p>;
+  }
+  return (
+    <div className="mt-2 max-h-56 overflow-auto rounded-lg border border-ink-100">
+      <table className="w-full text-left text-sm">
+        <thead className="sticky top-0 bg-ink-50 text-xs text-ink-500">
+          <tr>
+            <th className="px-3 py-1.5 font-medium">User</th>
+            <th className="px-3 py-1.5 font-medium">Mobile</th>
+            <th className="px-3 py-1.5 text-right font-medium">Recharged</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.userId} className="border-t border-ink-50">
+              <td className="px-3 py-1.5">
+                <AdminMaskedName name={row.name} originalName={row.originalName} />
+                <p className="font-mono text-[11px] text-ink-500">
+                  {row.publicId || shortId(row.userId)}
+                </p>
+              </td>
+              <td className="px-3 py-1.5 text-xs text-ink-600">{row.mobile || '—'}</td>
+              <td className="px-3 py-1.5 text-right tabular font-medium">
+                {fmtMoney(row.rechargeRupees)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {eligibleCount > rows.length && (
+        <p className="border-t border-ink-50 px-3 py-1.5 text-xs text-ink-500">
+          Showing {rows.length} of {fmtNumber(eligibleCount)}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function ManualBulkCard() {
   const writable = useWritable();
   const [spendDay, setSpendDay] = useState('');
@@ -265,15 +306,21 @@ function ManualBulkCard() {
       {preview.isFetching && <p className="mt-3 text-xs text-ink-500">Loading preview…</p>}
       {preview.data && (
         <div className="mt-3 rounded-lg bg-ink-50 px-3 py-2 text-sm text-ink-700">
-          Recharge day <span className="font-mono">{preview.data.spendDay}</span>
-          {' · '}
-          Eligible <span className="font-medium">{fmtNumber(preview.data.eligibleCount)}</span>
-          {' · '}
-          Would credit{' '}
-          <span className="font-medium">{fmtTokens(preview.data.totalTokensWouldCredit)}</span>
-          {' @ '}
-          {fmtTokens(preview.data.rewardTokens)} each (min recharge{' '}
-          {fmtMoney(preview.data.minRechargeRupees ?? preview.data.minSpendTokens)})
+          <p>
+            Recharge day <span className="font-mono">{preview.data.spendDay}</span>
+            {' · '}
+            Eligible <span className="font-medium">{fmtNumber(preview.data.eligibleCount)}</span>
+            {' · '}
+            Would credit{' '}
+            <span className="font-medium">{fmtTokens(preview.data.totalTokensWouldCredit)}</span>
+            {' @ '}
+            {fmtTokens(preview.data.rewardTokens)} each (min recharge{' '}
+            {fmtMoney(preview.data.minRechargeRupees ?? preview.data.minSpendTokens)})
+          </p>
+          <EligibleUsersList
+            sample={preview.data.sample}
+            eligibleCount={preview.data.eligibleCount}
+          />
         </div>
       )}
       {run.error && <div className="mt-2"><ErrorState error={run.error} compact /></div>}
@@ -314,6 +361,7 @@ function AutoPreviewCard() {
         {' · '}
         Auto {data.enabled ? <Badge tone="success">on</Badge> : <Badge tone="neutral">off</Badge>}
       </p>
+      <EligibleUsersList sample={data.sample} eligibleCount={data.eligibleCount} />
     </Card>
   );
 }
@@ -442,7 +490,7 @@ export function DailySpendersPage() {
     },
     {
       key: 'balance',
-      header: 'Balance left',
+      header: 'Balance tokens',
       align: 'right',
       render: (row) => <span className="tabular text-ink-800">{fmtTokens(row.walletBalance)}</span>,
     },
