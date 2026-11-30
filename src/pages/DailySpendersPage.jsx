@@ -29,6 +29,32 @@ function storedToRupeesSafe(stored) {
   return (Number(stored) || 0) / 100;
 }
 
+function giftKindLabel(giftKind, source, triggeredBy) {
+  const kind =
+    giftKind ||
+    (source === 'AUTOMATIC'
+      ? 'AUTO'
+      : triggeredBy === 'ADMIN_SINGLE'
+        ? 'MANUAL_SINGLE'
+        : 'MANUAL_BULK');
+  if (kind === 'AUTO') return 'Auto';
+  if (kind === 'MANUAL_SINGLE') return 'Single';
+  return 'Bulk';
+}
+
+function giftKindTone(giftKind, source, triggeredBy) {
+  const kind =
+    giftKind ||
+    (source === 'AUTOMATIC'
+      ? 'AUTO'
+      : triggeredBy === 'ADMIN_SINGLE'
+        ? 'MANUAL_SINGLE'
+        : 'MANUAL_BULK');
+  if (kind === 'AUTO') return 'brand';
+  if (kind === 'MANUAL_SINGLE') return 'success';
+  return 'info';
+}
+
 function useWritable() {
   const { can, isSubadmin } = useAuth();
   if (isSubadmin) return false;
@@ -68,7 +94,7 @@ function SettingsCard() {
   return (
     <Card
       title="Automatic next-day gift (cron)"
-      description={`${data?.scheduleLabel || 'Daily at 12:00 AM IST'}. If a user recharged ≥ ₹X yesterday (IST successful payments), credit Y tokens at midnight — unless already gifted for that day (manual or prior). Ledger: “DailySpend Auto Gift (YYYY-MM-DD)”.`}
+      description={`${data?.scheduleLabel || 'Daily at 12:00 AM IST'}. If a user recharged ≥ ₹X yesterday (IST successful payments), credit Y tokens at midnight — strictly once per recharge day (skips if already single/bulk/auto gifted). Ledger: “DailySpend Auto Gift (YYYY-MM-DD)”.`}
     >
       <div className="grid gap-4 sm:grid-cols-3">
         <div>
@@ -130,7 +156,7 @@ function GiftModal({ row, day, defaultTokens, onClose }) {
         tokens: Number(tokens),
         spendDay: day,
       }),
-    successMessage: 'DailySpend Manual Gift credited',
+    successMessage: 'DailySpend Single Gift credited',
     invalidate: [['daily-spenders'], ['wallet']],
     onSuccess: onClose,
   });
@@ -140,7 +166,7 @@ function GiftModal({ row, day, defaultTokens, onClose }) {
       open
       onClose={onClose}
       title="Gift tokens (daily recharge)"
-      description="Writes PROMOTIONAL_BONUS with ledger name “DailySpend Manual Gift (recharge day)” — not Admin adjustment."
+      description="One gift per recharge day only. Ledger: “DailySpend Single Gift (recharge day)” — not bulk and not Admin adjustment."
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -247,7 +273,7 @@ function ManualBulkCard() {
   return (
     <Card
       title="Manual bulk gift"
-      description="Preview eligible rechargers for an IST day, then credit. Ledger: “DailySpend Manual Gift (YYYY-MM-DD)”."
+      description="Preview eligible rechargers for an IST day, then credit. Strictly skips anyone already gifted that recharge day. Ledger: “DailySpend Manual Bulk Gift (YYYY-MM-DD)”."
     >
       <div className="grid gap-3 sm:grid-cols-3">
         <Field label="Recharge day (IST)" hint="Defaults to today if empty.">
@@ -316,6 +342,14 @@ function ManualBulkCard() {
             {' @ '}
             {fmtTokens(preview.data.rewardTokens)} each (min recharge{' '}
             {fmtMoney(preview.data.minRechargeRupees ?? preview.data.minSpendTokens)})
+            {preview.data.alreadyGiftedCount > 0 && (
+              <>
+                {' · '}
+                Already gifted{' '}
+                <span className="font-medium">{fmtNumber(preview.data.alreadyGiftedCount)}</span>
+                {' (excluded)'}
+              </>
+            )}
           </p>
           <EligibleUsersList
             sample={preview.data.sample}
@@ -389,8 +423,8 @@ function AwardsTodayCard() {
       key: 'source',
       header: 'Source',
       render: (row) => (
-        <Badge tone={row.source === 'AUTOMATIC' ? 'brand' : 'info'}>
-          {row.source === 'AUTOMATIC' ? 'Auto' : 'Manual'}
+        <Badge tone={giftKindTone(row.giftKind, row.source, row.triggeredBy)}>
+          {giftKindLabel(row.giftKind, row.source, row.triggeredBy)}
         </Badge>
       ),
     },
@@ -425,7 +459,7 @@ function AwardsTodayCard() {
   return (
     <Card
       title="Gifts issued today (IST)"
-      description="Credited DailySpend Auto/Manual gifts with giftDay = today."
+      description="Credited gifts with giftDay = today. Labels: Auto · Bulk · Single. Max one credit per user per recharge day."
       bodyClassName=""
     >
       <DataTable
@@ -501,8 +535,8 @@ export function DailySpendersPage() {
         row.giftsOnSpendDay?.length ? (
           <div className="flex flex-col gap-0.5">
             {row.giftsOnSpendDay.map((g, i) => (
-              <Badge key={i} tone={g.source === 'AUTOMATIC' ? 'brand' : 'info'}>
-                {g.source === 'AUTOMATIC' ? 'Auto' : 'Manual'} +{fmtTokens(g.tokens)}
+              <Badge key={i} tone={giftKindTone(g.giftKind, g.source, g.triggeredBy)}>
+                {giftKindLabel(g.giftKind, g.source, g.triggeredBy)} +{fmtTokens(g.tokens)}
               </Badge>
             ))}
           </div>
@@ -520,13 +554,19 @@ export function DailySpendersPage() {
               <Button
                 size="sm"
                 variant="secondary"
+                disabled={Boolean(row.giftsOnSpendDay?.length)}
+                title={
+                  row.giftsOnSpendDay?.length
+                    ? 'Already gifted for this recharge day'
+                    : 'Gift once for this recharge day'
+                }
                 onClick={(e) => {
                   e.stopPropagation();
                   setGiftRow(row);
                 }}
               >
                 <Gift className="size-3.5" />
-                Gift tokens
+                {row.giftsOnSpendDay?.length ? 'Already gifted' : 'Gift tokens'}
               </Button>
             ),
           },
@@ -549,7 +589,7 @@ export function DailySpendersPage() {
 
       <Card
         title={`Rechargers · ${data?.day || 'today'} (IST)`}
-        description="Highest recharge first. Gift button credits DailySpend Manual Gift (not admin gift)."
+        description="Highest recharge first. Gift button = Single gift (once per recharge day). Bulk uses a separate ledger name."
         bodyClassName=""
       >
         <FilterBar onReset={table.isFiltered ? table.reset : undefined}>
