@@ -610,6 +610,14 @@ export function ListenerDetailPage() {
           ? new Date().toISOString()
           : null;
       }
+      if (body.panAadhaarVerified !== undefined) {
+        next.panAadhaarVerifiedAt = body.panAadhaarVerified
+          ? new Date().toISOString()
+          : null;
+      }
+      if (body.nameDobVerified !== undefined) {
+        next.nameDobVerifiedAt = body.nameDobVerified ? new Date().toISOString() : null;
+      }
       queryClient.setQueryData(key, next);
     }
     adminChecks.mutate(body, {
@@ -1012,6 +1020,24 @@ export function ListenerDetailPage() {
                   />
                 ),
               },
+              {
+                label: 'PAN Card / Aadhaar',
+                value: (
+                  <CheckLight
+                    done={Boolean(application.panAadhaarVerified)}
+                    label={application.panAadhaarVerified ? 'Done' : 'Not done'}
+                  />
+                ),
+              },
+              {
+                label: 'Name and DOB',
+                value: (
+                  <CheckLight
+                    done={Boolean(application.nameDobVerified)}
+                    label={application.nameDobVerified ? 'Done' : 'Not done'}
+                  />
+                ),
+              },
               application.reopenReason && {
                 label: 'Reopen reason',
                 value: <span className="text-amber-800">{application.reopenReason}</span>,
@@ -1067,6 +1093,28 @@ export function ListenerDetailPage() {
                 checked={Boolean(application.directSoundVerified)}
                 disabled={!can(P.LISTENERS_APPROVE)}
                 onChange={(checked) => toggleAdminCheck({ directSoundVerified: checked })}
+              />
+              <Checkbox
+                label="PAN Card / Aadhaar"
+                description={
+                  application.panAadhaarVerified
+                    ? `Done${application.panAadhaarVerifiedAt ? ` · ${fmtDateTimeSeconds(application.panAadhaarVerifiedAt)}` : ''}`
+                    : 'Not done'
+                }
+                checked={Boolean(application.panAadhaarVerified)}
+                disabled={!can(P.LISTENERS_APPROVE)}
+                onChange={(checked) => toggleAdminCheck({ panAadhaarVerified: checked })}
+              />
+              <Checkbox
+                label="Name and DOB"
+                description={
+                  application.nameDobVerified
+                    ? `Done${application.nameDobVerifiedAt ? ` · ${fmtDateTimeSeconds(application.nameDobVerifiedAt)}` : ''}`
+                    : 'Not done'
+                }
+                checked={Boolean(application.nameDobVerified)}
+                disabled={!can(P.LISTENERS_APPROVE)}
+                onChange={(checked) => toggleAdminCheck({ nameDobVerified: checked })}
               />
               {adminChecks.error && <ErrorState error={adminChecks.error} compact />}
             </div>
