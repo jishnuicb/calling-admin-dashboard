@@ -345,6 +345,8 @@ export function ListenersPage({ variant = 'applications' }) {
             done={Boolean(row.directSoundVerified)}
             label="Direct, sound verification"
           />
+          <CheckLight done={Boolean(row.panAadhaarVerified)} label="PAN Card / Aadhaar" />
+          <CheckLight done={Boolean(row.nameDobVerified)} label="Name and DOB" />
         </div>
       ),
     },
