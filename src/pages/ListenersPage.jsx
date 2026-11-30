@@ -5,6 +5,7 @@ import { BadgeCheck, Download, Mic, Pencil, UserCheck } from 'lucide-react';
 import { languagesApi, listenersApi } from '../api/endpoints';
 import { qk } from '../api/queryKeys';
 import { AdminMaskedName } from '../components/AdminMaskedName';
+import { ClippedText } from '../components/ClippedText';
 import { DataTable, FilterBar, Pagination } from '../components/DataTable';
 import {
   Badge,
@@ -401,6 +402,21 @@ export function ListenersPage({ variant = 'applications' }) {
       key: 'country',
       header: 'Country',
       render: (row) => row.country || <span className="text-ink-400">—</span>,
+    },
+    {
+      key: 'verificationNotes',
+      header: 'Verification notes',
+      render: (row) =>
+        row.verificationNotes ? (
+          <ClippedText
+            text={row.verificationNotes}
+            max={60}
+            className="text-xs text-ink-700"
+            title="Verification notes"
+          />
+        ) : (
+          <span className="text-xs text-ink-400">—</span>
+        ),
     },
     {
       key: 'voice',
