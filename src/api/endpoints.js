@@ -363,6 +363,16 @@ export const cardGuessApi = {
   weeklyLeaderboard: (params) => get('/admin/card-guess/leaderboard/weekly', params),
 };
 
+// --- Snake & Ladder ---------------------------------------------------------
+
+export const snakeLadderApi = {
+  settings: () => get('/admin/snake-ladder/settings'),
+  updateSettings: (body) => put('/admin/snake-ladder/settings', body),
+  games: (params) => get('/admin/snake-ladder/games', params),
+  leaderboard: (params) => get('/admin/snake-ladder/leaderboard', params),
+  weeklyLeaderboard: (params) => get('/admin/snake-ladder/leaderboard/weekly', params),
+};
+
 // --- Bonuses ----------------------------------------------------------------
 
 export const bonusesApi = {

@@ -53,6 +53,9 @@ export const P = {
   CARD_GUESS_READ: 'cardGuess:read',
   CARD_GUESS_WRITE: 'cardGuess:write',
 
+  SNAKE_LADDER_READ: 'snakeLadder:read',
+  SNAKE_LADDER_WRITE: 'snakeLadder:write',
+
   CRASHES_READ: 'crashes:read',
 
   MODERATION_READ: 'moderation:read',

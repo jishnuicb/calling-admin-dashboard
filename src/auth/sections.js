@@ -56,6 +56,7 @@ export const SECTION_HOME_CANDIDATES = [
   { path: '/incentives/reports', section: S.MONEY, permission: P.REFERRALS_READ },
   { path: '/calls', section: S.ACTIVITY, permission: P.CALLS_READ },
   { path: '/card-guess', section: S.ACTIVITY, permission: P.CARD_GUESS_READ },
+  { path: '/snake-ladder', section: S.ACTIVITY, permission: P.SNAKE_LADDER_READ },
   { path: '/crashes', section: S.ACTIVITY, permission: P.CRASHES_READ },
   { path: '/moderation', section: S.ACTIVITY, permission: P.MODERATION_READ },
   { path: '/chats', section: S.ACTIVITY, permission: P.CHATS_READ },

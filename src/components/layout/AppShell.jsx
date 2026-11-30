@@ -39,6 +39,7 @@ import {
   Scale,
   GalleryHorizontal,
   Spade,
+  Dices,
   TicketPercent,
   Type,
   Users,
@@ -202,6 +203,7 @@ const NAV_SECTIONS = [
     items: [
       { to: '/calls', label: 'Calls', icon: PhoneCall, permission: P.CALLS_READ },
       { to: '/card-guess', label: 'Card Guess', icon: Spade, permission: P.CARD_GUESS_READ },
+      { to: '/snake-ladder', label: 'Snake & Ladder', icon: Dices, permission: P.SNAKE_LADDER_READ },
       { to: '/crashes', label: 'App crashes', icon: Bug, permission: P.CRASHES_READ },
       { to: '/moderation', label: 'Moderation', icon: Flag, permission: P.MODERATION_READ },
       { to: '/chats', label: 'In-app chats', icon: MessageSquare, permission: P.CHATS_READ },

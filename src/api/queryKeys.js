@@ -70,6 +70,11 @@ export const qk = {
   cardGuessLeaderboard: (params) => ['card-guess', 'leaderboard', params],
   cardGuessWeeklyLeaderboard: (params) => ['card-guess', 'leaderboard', 'weekly', params],
 
+  snakeLadderSettings: ['snake-ladder', 'settings'],
+  snakeLadderGames: (params) => ['snake-ladder', 'games', params],
+  snakeLadderLeaderboard: (params) => ['snake-ladder', 'leaderboard', params],
+  snakeLadderWeeklyLeaderboard: (params) => ['snake-ladder', 'leaderboard', 'weekly', params],
+
   moderation: (params) => ['moderation', 'list', params],
   report: (id) => ['moderation', 'detail', id],
 

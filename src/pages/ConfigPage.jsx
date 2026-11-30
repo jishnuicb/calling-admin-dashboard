@@ -274,6 +274,34 @@ const CONFIG_META = {
     note: 'When on, the starter may shuffle the dealt cards before locking the pattern. Default on.',
     group: 'Card Guess',
   },
+  'snakeLadder.enabled': {
+    label: 'Snake & Ladder mini-game enabled',
+    note: 'When off, all Snake & Ladder APIs/sockets return disabled and calls are unaffected. Off by default. Prefer Activity → Snake & Ladder for editing.',
+    group: 'Snake & Ladder',
+  },
+  'snakeLadder.winPoints': {
+    label: 'Win points',
+    note: 'Points awarded to the first player to finish (reach 100). Default 10. Separate from wallet tokens.',
+    group: 'Snake & Ladder',
+  },
+  'snakeLadder.inviteTimeoutSeconds': {
+    label: 'Invite timeout',
+    unit: 'seconds',
+    note: 'Unanswered invites expire after this many seconds. Default 60. Min 10, max 600.',
+    group: 'Snake & Ladder',
+  },
+  'snakeLadder.rollRevealMs': {
+    label: 'Dice reveal delay',
+    unit: 'ms',
+    note: 'Server-enforced delay before the rolled number is considered revealed. Default 3000.',
+    group: 'Snake & Ladder',
+  },
+  'snakeLadder.turnHandoffMs': {
+    label: 'Turn handoff delay',
+    unit: 'ms',
+    note: 'Cooldown after reveal before the next player may roll. Default 2000.',
+    group: 'Snake & Ladder',
+  },
   'payment.firstPaymentBonus.enabled': {
     label: 'First-payment bonus (global) enabled',
     note: 'When ON, ignores per-package “first payment bonus tokens” and uses FIXED or PERCENTAGE rules below. When OFF, legacy per-package first-payment tokens still apply.',
