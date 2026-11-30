@@ -68,7 +68,7 @@ function SettingsCard() {
   return (
     <Card
       title="Automatic next-day gift (cron)"
-      description={`${data?.scheduleLabel || 'Daily at 12:00 AM IST'}. If a user recharged ≥ ₹X yesterday (IST successful payments), credit Y tokens at midnight. Ledger: “DailySpend Auto Gift (YYYY-MM-DD)”.`}
+      description={`${data?.scheduleLabel || 'Daily at 12:00 AM IST'}. If a user recharged ≥ ₹X yesterday (IST successful payments), credit Y tokens at midnight — unless already gifted for that day (manual or prior). Ledger: “DailySpend Auto Gift (YYYY-MM-DD)”.`}
     >
       <div className="grid gap-4 sm:grid-cols-3">
         <div>
@@ -293,10 +293,18 @@ function AutoPreviewCard() {
   return (
     <Card
       title="Who gets tonight’s auto gift?"
-      description={`Based on recharge day ${data.spendDay} (yesterday IST). Cron credits on ${data.giftDay} if enabled.`}
+      description={`Based on recharge day ${data.spendDay} (yesterday IST). Cron credits on ${data.giftDay} if enabled. Skips anyone already gifted for that day (manual or prior).`}
     >
       <p className="text-sm text-ink-700">
         Eligible <span className="font-semibold tabular">{fmtNumber(data.eligibleCount)}</span>
+        {data.alreadyGiftedCount > 0 && (
+          <>
+            {' · '}
+            Already gifted{' '}
+            <span className="font-semibold tabular">{fmtNumber(data.alreadyGiftedCount)}</span>
+            {' (skipped)'}
+          </>
+        )}
         {' · '}
         Would credit{' '}
         <span className="font-semibold tabular">{fmtTokens(data.totalTokensWouldCredit)}</span>
