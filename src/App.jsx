@@ -52,6 +52,7 @@ import {
   IncentiveReportsPage,
 } from './pages/IncentivesPages';
 import { BulkTopupPage } from './pages/BulkTopupPage';
+import { DailySpendersPage } from './pages/DailySpendersPage';
 import { ReengagementPage } from './pages/ReengagementPages';
 import { ManualWeeklyPayoutsPage } from './pages/ManualWeeklyPayoutsPage';
 import { DailyPayoutsPage } from './pages/DailyPayoutsPage';
@@ -242,6 +243,10 @@ export function App() {
         <Route
           path="bulk-topup"
           element={guard(S.MONEY, [P.BONUSES_READ, P.WALLET_READ], <BulkTopupPage />)}
+        />
+        <Route
+          path="daily-spenders"
+          element={guard(S.MONEY, [P.BONUSES_READ, P.WALLET_READ], <DailySpendersPage />)}
         />
 
         <Route path="calls" element={guard(S.ACTIVITY, P.CALLS_READ, <CallsPage />)} />

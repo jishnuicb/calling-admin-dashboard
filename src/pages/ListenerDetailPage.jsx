@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
   Banknote,
@@ -467,6 +467,7 @@ function NotesModal({ application, onClose }) {
 export function ListenerDetailPage() {
   const { id } = useParams();
   const location = useLocation();
+  const queryClient = useQueryClient();
   const backTo =
     location.state?.from === '/active-listeners' ? '/active-listeners' : '/listeners';
   const backLabel =
@@ -587,8 +588,36 @@ export function ListenerDetailPage() {
   const adminChecks = useApiMutation({
     mutationFn: (body) => listenersApi.setAdminChecks(id, body),
     successMessage: 'Check updated',
-    invalidate: [qk.listener(id), ['listeners']],
+    invalidate: [['listeners']],
+    onSuccess: (data) => {
+      if (data) queryClient.setQueryData(qk.listener(id), data);
+    },
   });
+
+  /** Flip checkbox immediately; roll back if the save fails. */
+  const toggleAdminCheck = (body) => {
+    const key = qk.listener(id);
+    const prev = queryClient.getQueryData(key);
+    if (prev) {
+      const next = { ...prev, ...body };
+      if (body.bankAccountVerified !== undefined) {
+        next.bankAccountVerifiedAt = body.bankAccountVerified
+          ? new Date().toISOString()
+          : null;
+      }
+      if (body.directSoundVerified !== undefined) {
+        next.directSoundVerifiedAt = body.directSoundVerified
+          ? new Date().toISOString()
+          : null;
+      }
+      queryClient.setQueryData(key, next);
+    }
+    adminChecks.mutate(body, {
+      onError: () => {
+        if (prev) queryClient.setQueryData(key, prev);
+      },
+    });
+  };
 
   const [photoError, setPhotoError] = useState('');
   const uploadPhoto = useApiMutation({
@@ -1025,8 +1054,8 @@ export function ListenerDetailPage() {
                     : 'Not done'
                 }
                 checked={Boolean(application.bankAccountVerified)}
-                disabled={!can(P.LISTENERS_APPROVE) || adminChecks.isPending}
-                onChange={(checked) => adminChecks.mutate({ bankAccountVerified: checked })}
+                disabled={!can(P.LISTENERS_APPROVE)}
+                onChange={(checked) => toggleAdminCheck({ bankAccountVerified: checked })}
               />
               <Checkbox
                 label="Direct, sound verification"
@@ -1036,8 +1065,8 @@ export function ListenerDetailPage() {
                     : 'Not done'
                 }
                 checked={Boolean(application.directSoundVerified)}
-                disabled={!can(P.LISTENERS_APPROVE) || adminChecks.isPending}
-                onChange={(checked) => adminChecks.mutate({ directSoundVerified: checked })}
+                disabled={!can(P.LISTENERS_APPROVE)}
+                onChange={(checked) => toggleAdminCheck({ directSoundVerified: checked })}
               />
               {adminChecks.error && <ErrorState error={adminChecks.error} compact />}
             </div>

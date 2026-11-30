@@ -187,6 +187,13 @@ const NAV_SECTIONS = [
         permission: [P.BONUSES_READ, P.WALLET_READ],
         denyForSubadmin: true,
       },
+      {
+        to: '/daily-spenders',
+        label: 'Daily spenders',
+        icon: Gift,
+        permission: [P.BONUSES_READ, P.WALLET_READ],
+        denyForSubadmin: true,
+      },
     ],
   },
   {

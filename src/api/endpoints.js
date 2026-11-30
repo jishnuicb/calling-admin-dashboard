@@ -453,6 +453,19 @@ export const bulkTopupApi = {
   removeExclusion: (userId, scope) => del(`/admin/bulk-topup/exclusions/${userId}/${scope}`),
 };
 
+export const dailySpendersApi = {
+  settings: () => get('/admin/daily-spenders/settings'),
+  updateSettings: (body) => put('/admin/daily-spenders/settings', body),
+  spenders: (params) => get('/admin/daily-spenders/spenders', params),
+  previewAutomatic: (params) => get('/admin/daily-spenders/preview/automatic', params),
+  previewManual: (params) => get('/admin/daily-spenders/preview/manual', params),
+  runManual: (body) => post('/admin/daily-spenders/run', body),
+  giftUser: (body) => post('/admin/daily-spenders/gift', body),
+  runs: (params) => get('/admin/daily-spenders/runs', params),
+  run: (id) => get(`/admin/daily-spenders/runs/${id}`),
+  awards: (params) => get('/admin/daily-spenders/awards', params),
+};
+
 // --- Manual weekly bank payouts (offline — not Cashfree) --------------------
 
 export const manualWeeklyPayoutsApi = {

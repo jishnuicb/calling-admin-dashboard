@@ -234,7 +234,6 @@ export function ListenersPage({ variant = 'applications' }) {
   const [searchParams] = useSearchParams();
   const { can } = useAuth();
   const canRename = can(P.LISTENERS_APPROVE);
-  const canChecks = can(P.LISTENERS_APPROVE);
   const canExport = can(P.LISTENERS_READ);
   const [renameRow, setRenameRow] = useState(null);
   const [exportOpen, setExportOpen] = useState(false);
@@ -280,11 +279,6 @@ export function ListenersPage({ variant = 'applications' }) {
   const { data: languages } = useQuery({
     queryKey: qk.languages({ active: true }),
     queryFn: () => languagesApi.list({ active: true }),
-  });
-
-  const checksMutation = useApiMutation({
-    mutationFn: ({ id, body }) => listenersApi.setAdminChecks(id, body),
-    invalidate: [['listeners']],
   });
 
   const columns = [
@@ -346,38 +340,11 @@ export function ListenersPage({ variant = 'applications' }) {
       header: 'Checks',
       render: (row) => (
         <div className="flex flex-col gap-1.5">
-          <button
-            type="button"
-            className={`text-left ${canChecks ? 'cursor-pointer' : 'cursor-default'}`}
-            disabled={!canChecks || checksMutation.isPending}
-            title={canChecks ? 'Click to mark done / not done' : undefined}
-            onClick={(e) => {
-              e.stopPropagation();
-              if (!canChecks) return;
-              checksMutation.mutate({
-                id: row.id,
-                body: { bankAccountVerified: !row.bankAccountVerified },
-              });
-            }}
-          >
-            <CheckLight done={Boolean(row.bankAccountVerified)} label="Bank account" />
-          </button>
-          <button
-            type="button"
-            className={`text-left ${canChecks ? 'cursor-pointer' : 'cursor-default'}`}
-            disabled={!canChecks || checksMutation.isPending}
-            title={canChecks ? 'Click to mark done / not done' : undefined}
-            onClick={(e) => {
-              e.stopPropagation();
-              if (!canChecks) return;
-              checksMutation.mutate({
-                id: row.id,
-                body: { directSoundVerified: !row.directSoundVerified },
-              });
-            }}
-          >
-            <CheckLight done={Boolean(row.directSoundVerified)} label="Direct, sound verification" />
-          </button>
+          <CheckLight done={Boolean(row.bankAccountVerified)} label="Bank account" />
+          <CheckLight
+            done={Boolean(row.directSoundVerified)}
+            label="Direct, sound verification"
+          />
         </div>
       ),
     },

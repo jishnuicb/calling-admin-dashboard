@@ -103,6 +103,12 @@ export const qk = {
   bulkTopupRuns: (params) => ['bulk-topup', 'runs', params],
   bulkTopupAwards: (id, params) => ['bulk-topup', 'awards', id, params],
   bulkTopupExclusions: (params) => ['bulk-topup', 'exclusions', params],
+  dailySpendersSettings: ['daily-spenders', 'settings'],
+  dailySpenders: (params) => ['daily-spenders', 'spenders', params],
+  dailySpendersPreviewAuto: (params) => ['daily-spenders', 'preview-auto', params],
+  dailySpendersPreviewManual: (params) => ['daily-spenders', 'preview-manual', params],
+  dailySpendersRuns: (params) => ['daily-spenders', 'runs', params],
+  dailySpendersAwards: (params) => ['daily-spenders', 'awards', params],
 
   manualWeeklyWeeks: (params) => ['manual-weekly-payouts', 'weeks', params],
   manualWeeklyList: (params) => ['manual-weekly-payouts', 'list', params],
