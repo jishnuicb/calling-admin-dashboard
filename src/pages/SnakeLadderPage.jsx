@@ -180,9 +180,13 @@ function WeeklyLeaderboardTab() {
     },
     {
       key: 'time',
-      header: 'Finish time (ms)',
+      header: 'Finish time (s)',
       align: 'right',
-      render: (row) => <span className="tabular text-ink-600">{fmtNumber(row.totalFinishTimeMs)}</span>,
+      render: (row) => (
+        <span className="tabular text-ink-600">
+          {fmtNumber(Math.round((Number(row.totalFinishTimeMs) || 0) / 1000))}
+        </span>
+      ),
     },
   ];
 
@@ -191,8 +195,8 @@ function WeeklyLeaderboardTab() {
       title="Weekly leaderboard (IST)"
       description={
         data?.week
-          ? `${data.week.weekStartDate} → ${data.week.weekEndDate}. Same points → lower total finish time ranks higher.`
-          : 'Ranked by win points this IST week; tie-break by minimum total finish time.'
+          ? `${data.week.weekStartDate} → ${data.week.weekEndDate}. Same points → lower total finish time (seconds) ranks higher.`
+          : 'Ranked by win points this IST week; tie-break by minimum total finish time (seconds).'
       }
       bodyClassName=""
     >
@@ -216,11 +220,76 @@ function GamesTab() {
     queryFn: () => snakeLadderApi.games(table.params),
   });
 
+  const pairStandings = data?.pairStandings || [];
+
+  const pairColumns = [
+    {
+      key: 'pair',
+      header: 'Pair (caller ↔ listener)',
+      render: (row) => (
+        <div className="min-w-0">
+          <p className="truncate text-sm text-ink-900">
+            {row.callerName || shortId(row.callerId)}
+            <span className="mx-1.5 text-ink-400">↔</span>
+            {row.listenerName || shortId(row.listenerId)}
+          </p>
+          <p className="truncate font-mono text-[11px] text-ink-500">
+            {shortId(row.callerId)} · {shortId(row.listenerId)}
+          </p>
+        </div>
+      ),
+    },
+    {
+      key: 'games',
+      header: 'Completed',
+      align: 'right',
+      render: (row) => <span className="tabular font-medium">{fmtNumber(row.gamesCompleted)}</span>,
+    },
+    {
+      key: 'callerWins',
+      header: 'Caller wins',
+      align: 'right',
+      render: (row) => (
+        <div className="text-right">
+          <p className="tabular font-medium">{fmtNumber(row.callerWins)}</p>
+          <p className="text-[11px] text-ink-500">{fmtNumber(row.callerPoints)} pts</p>
+        </div>
+      ),
+    },
+    {
+      key: 'listenerWins',
+      header: 'Listener wins',
+      align: 'right',
+      render: (row) => (
+        <div className="text-right">
+          <p className="tabular font-medium">{fmtNumber(row.listenerWins)}</p>
+          <p className="text-[11px] text-ink-500">{fmtNumber(row.listenerPoints)} pts</p>
+        </div>
+      ),
+    },
+  ];
+
   const columns = [
     {
       key: 'id',
       header: 'Game',
       render: (row) => <span className="font-mono text-xs">{shortId(row.id)}</span>,
+    },
+    {
+      key: 'pair',
+      header: 'Pair',
+      render: (row) => (
+        <div className="min-w-0">
+          <p className="truncate text-sm text-ink-900">
+            {row.callerName || shortId(row.callerId)}
+            <span className="mx-1.5 text-ink-400">↔</span>
+            {row.listenerName || shortId(row.listenerId)}
+          </p>
+          <p className="truncate font-mono text-[11px] text-ink-500">
+            {shortId(row.callerId)} · {shortId(row.listenerId)}
+          </p>
+        </div>
+      ),
     },
     {
       key: 'status',
@@ -243,7 +312,13 @@ function GamesTab() {
       header: 'Winner',
       render: (row) =>
         row.winnerUserId ? (
-          <span className="font-mono text-[11px]">{shortId(row.winnerUserId)}</span>
+          <div>
+            <p className="text-sm text-ink-900">{row.winnerName || shortId(row.winnerUserId)}</p>
+            <p className="font-mono text-[11px] text-ink-500">{shortId(row.winnerUserId)}</p>
+            {row.pointsAwarded != null ? (
+              <p className="text-[11px] text-ink-500">{fmtNumber(row.pointsAwarded)} pts</p>
+            ) : null}
+          </div>
         ) : (
           '—'
         ),
@@ -256,17 +331,34 @@ function GamesTab() {
   ];
 
   return (
-    <Card title="Recent games" bodyClassName="">
-      <DataTable
-        columns={columns}
-        rows={data?.data}
-        loading={isLoading}
-        error={error}
-        onRetry={refetch}
-        emptyTitle="No games yet"
-      />
-      <Pagination meta={data?.meta} onPageChange={table.setPage} onLimitChange={table.changeLimit} />
-    </Card>
+    <div className="space-y-4">
+      <Card
+        title="Pair standings"
+        description="Totals for each caller ↔ listener pair (COMPLETED games only). Caller wins vs listener wins."
+        bodyClassName=""
+      >
+        <DataTable
+          columns={pairColumns}
+          rows={pairStandings}
+          loading={isLoading}
+          error={error}
+          onRetry={refetch}
+          emptyTitle="No completed pair games yet"
+        />
+      </Card>
+
+      <Card title="Recent games" bodyClassName="">
+        <DataTable
+          columns={columns}
+          rows={data?.data}
+          loading={isLoading}
+          error={error}
+          onRetry={refetch}
+          emptyTitle="No games yet"
+        />
+        <Pagination meta={data?.meta} onPageChange={table.setPage} onLimitChange={table.changeLimit} />
+      </Card>
+    </div>
   );
 }
 
