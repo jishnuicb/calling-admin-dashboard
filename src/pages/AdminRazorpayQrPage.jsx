@@ -44,7 +44,6 @@ function CreateQrModal({ open, onClose, onCreated }) {
   const [form, setForm] = useState({
     name: 'Admin QR payment',
     description: '',
-    closeBySeconds: 1800,
   });
 
   const mutation = useApiMutation({
@@ -59,7 +58,7 @@ function CreateQrModal({ open, onClose, onCreated }) {
 
   useEffect(() => {
     if (open) {
-      setForm({ name: 'Admin QR payment', description: '', closeBySeconds: 1800 });
+      setForm({ name: 'Admin QR payment', description: '' });
     }
   }, [open]);
 
@@ -68,7 +67,7 @@ function CreateQrModal({ open, onClose, onCreated }) {
       open={open}
       onClose={onClose}
       title="Create open-amount Razorpay QR"
-      description="No fixed amount — the payer chooses how much. Status updates via webhook only; tokens are not credited until you record the payment."
+      description="No fixed amount — the payer chooses how much. Status updates via webhook only; tokens are not credited until you record the payment. (Razorpay open QRs do not auto-expire.)"
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -79,7 +78,6 @@ function CreateQrModal({ open, onClose, onCreated }) {
               mutation.mutate({
                 name: form.name.trim(),
                 description: form.description.trim() || null,
-                closeBySeconds: Number(form.closeBySeconds) || 1800,
               })
             }
             loading={mutation.isPending}
@@ -104,15 +102,6 @@ function CreateQrModal({ open, onClose, onCreated }) {
             value={form.description}
             maxLength={512}
             onChange={(e) => setForm({ ...form, description: e.target.value })}
-          />
-        </Field>
-        <Field label="Expires in (seconds)" hint="Min 120, max 7200 (2 hours). Default 30 min.">
-          <Input
-            type="number"
-            min={120}
-            max={7200}
-            value={form.closeBySeconds}
-            onChange={(e) => setForm({ ...form, closeBySeconds: e.target.value })}
           />
         </Field>
       </div>
