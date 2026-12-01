@@ -14,6 +14,7 @@ import {
   ErrorState,
   Field,
   Input,
+  LoadingBlock,
   Modal,
   PageHeader,
   SearchInput,
@@ -25,7 +26,55 @@ import { useApiMutation } from '../hooks/useApiMutation';
 import { useAuth } from '../auth/AuthContext';
 import { P } from '../auth/permissions';
 import { useToast } from '../components/ui/Toast';
-import { fmtRelative, titleCase } from '../lib/format';
+import { fmtDateTimeSeconds, fmtRelative, titleCase } from '../lib/format';
+
+/** Loads and shows full verification-notes history (IST timestamps). */
+function VerificationNotesHistoryModal({ applicationId, displayName, onClose }) {
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ['listener-notes', applicationId],
+    queryFn: () => listenersApi.listNotes(applicationId),
+    enabled: Boolean(applicationId),
+  });
+
+  const rows = data?.data || [];
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title="Verification notes history"
+      description={displayName ? `All notes for ${displayName}` : 'All notes for this application'}
+      size="lg"
+      footer={
+        <Button variant="secondary" onClick={onClose}>
+          Close
+        </Button>
+      }
+    >
+      {error && <ErrorState error={error} onRetry={refetch} compact />}
+      {isLoading ? (
+        <LoadingBlock />
+      ) : rows.length ? (
+        <ul className="max-h-[60vh] space-y-3 overflow-y-auto">
+          {rows.map((row) => (
+            <li
+              key={row.id}
+              className="rounded-lg border border-ink-100 bg-ink-50/50 px-3 py-2.5"
+            >
+              <p className="whitespace-pre-wrap text-sm text-ink-800">{row.note}</p>
+              <p className="mt-1.5 text-[11px] text-ink-500">
+                {fmtDateTimeSeconds(row.createdAt)} IST
+                {row.createdByAdmin?.name ? ` · ${row.createdByAdmin.name}` : ''}
+              </p>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-ink-500">No verification notes yet.</p>
+      )}
+    </Modal>
+  );
+}
 
 function CheckLight({ done, label }) {
   return (
@@ -237,6 +286,7 @@ export function ListenersPage({ variant = 'applications' }) {
   const canExport = can(P.LISTENERS_READ);
   const [renameRow, setRenameRow] = useState(null);
   const [exportOpen, setExportOpen] = useState(false);
+  const [notesHistoryRow, setNotesHistoryRow] = useState(null);
   const config = PAGE_VARIANTS[variant] || PAGE_VARIANTS.applications;
 
   const allowedStatusValues = new Set(
@@ -377,12 +427,44 @@ export function ListenersPage({ variant = 'applications' }) {
       header: 'Verification notes',
       render: (row) =>
         row.verificationNotes ? (
-          <ClippedText
-            text={row.verificationNotes}
-            max={60}
-            className="text-xs text-ink-700"
-            title="Verification notes"
-          />
+          <div
+            className="min-w-0"
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
+          >
+            <ClippedText
+              text={row.verificationNotes}
+              max={60}
+              className="text-xs text-ink-700"
+              title="Latest verification note"
+            />
+            <button
+              type="button"
+              className="mt-0.5 text-[11px] font-medium text-brand-600 hover:underline"
+              onClick={() => setNotesHistoryRow(row)}
+            >
+              Show all
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="text-xs text-ink-400 hover:text-brand-600 hover:underline"
+            onClick={(e) => {
+              e.stopPropagation();
+              setNotesHistoryRow(row);
+            }}
+          >
+            Show all
+          </button>
+        ),
+    },
+    {
+      key: 'pan',
+      header: 'PAN',
+      render: (row) =>
+        row.panNumberMasked || row.panProvided ? (
+          <span className="font-mono text-xs text-ink-700">{row.panNumberMasked || '••••'}</span>
         ) : (
           <span className="text-xs text-ink-400">—</span>
         ),
@@ -581,6 +663,14 @@ export function ListenersPage({ variant = 'applications' }) {
           open={exportOpen}
           onClose={() => setExportOpen(false)}
           listParams={listParams}
+        />
+      )}
+
+      {notesHistoryRow && (
+        <VerificationNotesHistoryModal
+          applicationId={notesHistoryRow.id}
+          displayName={notesHistoryRow.displayName}
+          onClose={() => setNotesHistoryRow(null)}
         />
       )}
     </>

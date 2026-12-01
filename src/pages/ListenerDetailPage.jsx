@@ -322,6 +322,10 @@ function ManualPayoutModal({ application, onClose }) {
 function ReviewModal({ decision, application, onClose }) {
   const [reason, setReason] = useState('');
   const [notes, setNotes] = useState('');
+  const [confirmName, setConfirmName] = useState(false);
+  const [confirmDob, setConfirmDob] = useState(false);
+  const [confirmPan, setConfirmPan] = useState(false);
+  const [confirmBank, setConfirmBank] = useState(false);
   const config = decision ? DECISIONS[decision] : null;
 
   const mutation = useApiMutation({
@@ -337,13 +341,20 @@ function ReviewModal({ decision, application, onClose }) {
     onSuccess: () => {
       setReason('');
       setNotes('');
+      setConfirmName(false);
+      setConfirmDob(false);
+      setConfirmPan(false);
+      setConfirmBank(false);
       onClose();
     },
   });
 
   if (!config) return null;
 
-  const canSubmit = !config.reasonRequired || reason.trim().length > 0;
+  const approveChecksOk =
+    decision !== 'approve' || (confirmName && confirmDob && confirmPan && confirmBank);
+  const canSubmit =
+    (!config.reasonRequired || reason.trim().length > 0) && approveChecksOk;
 
   return (
     <Modal
@@ -369,6 +380,25 @@ function ReviewModal({ decision, application, onClose }) {
     >
       <div className="space-y-4">
         {mutation.error && <ErrorState error={mutation.error} compact />}
+
+        {decision === 'approve' && (
+          <div className="space-y-2 rounded-lg border border-ink-100 bg-ink-50/60 p-3">
+            <p className="text-sm font-medium text-ink-800">
+              Confirmed Name, DOB, PAN and Bank all verified?
+            </p>
+            <p className="text-xs text-ink-500">
+              Confirm each item before approving. This is an admin checklist only.
+            </p>
+            <Checkbox
+              label="Confirmed Name"
+              checked={confirmName}
+              onChange={setConfirmName}
+            />
+            <Checkbox label="Confirmed DOB" checked={confirmDob} onChange={setConfirmDob} />
+            <Checkbox label="Confirmed PAN" checked={confirmPan} onChange={setConfirmPan} />
+            <Checkbox label="Confirmed Bank" checked={confirmBank} onChange={setConfirmBank} />
+          </div>
+        )}
 
         {(config.reasonRequired || config.reasonLabel) && (
           <Field
@@ -421,7 +451,7 @@ function NotesModal({ application, onClose }) {
   const mutation = useApiMutation({
     mutationFn: () => listenersApi.addNotes(application.id, { notes }),
     successMessage: 'Notes saved',
-    invalidate: [['listeners']],
+    invalidate: [['listeners'], ['listener-notes', application.id], qk.listener(application.id)],
     onSuccess: () => {
       setNotes('');
       onClose();
@@ -433,7 +463,7 @@ function NotesModal({ application, onClose }) {
       open
       onClose={onClose}
       title="Add verification notes"
-      description="Internal record attached to the application. Does not change its status."
+      description="Internal record attached to the application. Does not change its status. Prior notes are kept in history."
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -464,6 +494,57 @@ function NotesModal({ application, onClose }) {
   );
 }
 
+function VerificationNotesHistoryModal({ application, onClose }) {
+  const history = application.verificationNotesHistory;
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ['listener-notes', application.id],
+    queryFn: () => listenersApi.listNotes(application.id),
+    enabled: Boolean(application?.id) && !Array.isArray(history),
+    initialData: Array.isArray(history)
+      ? { applicationId: application.id, total: history.length, data: history }
+      : undefined,
+  });
+
+  const rows = data?.data || history || [];
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title="Verification notes history"
+      description="All notes with date and time (IST)."
+      size="lg"
+      footer={
+        <Button variant="secondary" onClick={onClose}>
+          Close
+        </Button>
+      }
+    >
+      {error && <ErrorState error={error} onRetry={refetch} compact />}
+      {isLoading && !rows.length ? (
+        <LoadingBlock />
+      ) : rows.length ? (
+        <ul className="max-h-[60vh] space-y-3 overflow-y-auto">
+          {rows.map((row) => (
+            <li
+              key={row.id}
+              className="rounded-lg border border-ink-100 bg-ink-50/50 px-3 py-2.5"
+            >
+              <p className="whitespace-pre-wrap text-sm text-ink-800">{row.note}</p>
+              <p className="mt-1.5 text-[11px] text-ink-500">
+                {fmtDateTimeSeconds(row.createdAt)} IST
+                {row.createdByAdmin?.name ? ` · ${row.createdByAdmin.name}` : ''}
+              </p>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-ink-500">No verification notes yet.</p>
+      )}
+    </Modal>
+  );
+}
+
 export function ListenerDetailPage() {
   const { id } = useParams();
   const location = useLocation();
@@ -475,11 +556,13 @@ export function ListenerDetailPage() {
   const { can, isSubadmin } = useAuth();
   const [decision, setDecision] = useState(null);
   const [notesOpen, setNotesOpen] = useState(false);
+  const [notesHistoryOpen, setNotesHistoryOpen] = useState(false);
   const [payoutOpen, setPayoutOpen] = useState(false);
   const [editProfileOpen, setEditProfileOpen] = useState(false);
   const [notifyOpen, setNotifyOpen] = useState(false);
   const [decryptKey, setDecryptKey] = useState('');
   const [revealedApp, setRevealedApp] = useState(null);
+  const [panInput, setPanInput] = useState('');
 
   const { data: application, isLoading, error, refetch } = useQuery({
     queryKey: qk.listener(id),
@@ -571,6 +654,17 @@ export function ListenerDetailPage() {
     mutationFn: () => listenersApi.revealPhone(id, { decryptionKey: decryptKey }),
     successMessage: 'Listener phone revealed for this view only',
     onSuccess: (data) => setRevealedApp(data),
+  });
+
+  const setPan = useApiMutation({
+    mutationFn: () =>
+      listenersApi.setPan(id, { panNumber: panInput.trim().toUpperCase() }),
+    successMessage: 'PAN saved (encrypted)',
+    invalidate: [qk.listener(id), ['listeners']],
+    onSuccess: (data) => {
+      setPanInput('');
+      if (data) queryClient.setQueryData(qk.listener(id), data);
+    },
   });
 
   const forceOffline = useApiMutation({
@@ -1057,10 +1151,34 @@ export function ListenerDetailPage() {
                 value: <span className="text-red-700">{application.suspensionReason}</span>,
                 full: true,
               },
-              application.verificationNotes && {
+              {
                 label: 'Verification notes',
-                value: <span className="whitespace-pre-wrap">{application.verificationNotes}</span>,
+                value: (
+                  <div className="space-y-2">
+                    {application.verificationNotes ? (
+                      <span className="whitespace-pre-wrap">{application.verificationNotes}</span>
+                    ) : (
+                      <span className="text-ink-400">No notes yet</span>
+                    )}
+                    <div>
+                      <button
+                        type="button"
+                        className="text-xs font-medium text-brand-600 hover:underline"
+                        onClick={() => setNotesHistoryOpen(true)}
+                      >
+                        Show all verification notes
+                      </button>
+                    </div>
+                  </div>
+                ),
                 full: true,
+              },
+              {
+                label: 'PAN',
+                value: view.panRevealed
+                  ? view.panNumber || '—'
+                  : view.panNumberMasked || (view.panProvided ? '••••' : '—'),
+                mono: true,
               },
             ]}
           />
@@ -1174,11 +1292,55 @@ export function ListenerDetailPage() {
         </div>
 
         <Card
+          title="PAN card"
+          description="Admin-only. Stored encrypted; shown masked like phone until revealed with the permanent key."
+          className="lg:col-span-2"
+        >
+          <DescList
+            items={[
+              {
+                label: 'PAN number',
+                value: view.panRevealed
+                  ? view.panNumber || '—'
+                  : view.panNumberMasked || (view.panProvided ? '••••' : 'Not set'),
+                mono: true,
+              },
+            ]}
+          />
+          {can(P.LISTENERS_APPROVE) && (
+            <div className="mt-3 space-y-2 border-t border-ink-100 pt-3">
+              <Field
+                label={view.panProvided ? 'Update PAN' : 'Enter PAN'}
+                hint="Indian PAN format, e.g. ABCDE1234F. Encrypted when the server key is unlocked."
+              >
+                <Input
+                  value={panInput}
+                  onChange={(e) => setPanInput(e.target.value.toUpperCase())}
+                  maxLength={10}
+                  placeholder="ABCDE1234F"
+                  className="font-mono uppercase"
+                  autoComplete="off"
+                />
+              </Field>
+              <Button
+                size="sm"
+                loading={setPan.isPending}
+                disabled={!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(panInput.trim().toUpperCase())}
+                onClick={() => setPan.mutate()}
+              >
+                Save PAN
+              </Button>
+              {setPan.error && <ErrorState error={setPan.error} compact />}
+            </div>
+          )}
+        </Card>
+
+        <Card
           title="Payout details"
           description={
             isSubadmin
               ? 'Bank details stay masked for subadmins. Enter the shared phone-only key below to reveal phone. Bank details cannot be revealed.'
-              : 'Phone and bank details are masked by default. Enter the permanent decryption key below to reveal phone and bank details. The key is never stored.'
+              : 'Phone and bank details are masked by default. Enter the permanent decryption key below to reveal phone, bank, and PAN. The key is never stored.'
           }
           className="lg:col-span-2"
         >
@@ -1260,7 +1422,7 @@ export function ListenerDetailPage() {
                   onClick={() => revealBank.mutate()}
                 >
                   <Eye className="size-4" />
-                  Reveal phone & bank
+                  Reveal phone, bank & PAN
                 </Button>
                 {(revealedApp || keyStatus.data?.unlocked) && (
                   <Button
@@ -1455,6 +1617,12 @@ export function ListenerDetailPage() {
         />
       )}
       {notesOpen && <NotesModal application={application} onClose={() => setNotesOpen(false)} />}
+      {notesHistoryOpen && (
+        <VerificationNotesHistoryModal
+          application={view}
+          onClose={() => setNotesHistoryOpen(false)}
+        />
+      )}
       {editProfileOpen && (
         <EditProfileModal application={application} onClose={() => setEditProfileOpen(false)} />
       )}
