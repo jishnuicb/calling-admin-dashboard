@@ -264,6 +264,15 @@ export const paymentsApi = {
   paymentErrors: (id, params) => get(`/admin/payments/${id}/errors`, params),
 };
 
+/** Admin open-amount Razorpay UPI QR (status via webhook; manual payment record). */
+export const adminRazorpayQrApi = {
+  list: (params) => get('/admin/razorpay-qr', params),
+  get: (id) => get(`/admin/razorpay-qr/${id}`),
+  create: (body) => post('/admin/razorpay-qr', body),
+  close: (id) => post(`/admin/razorpay-qr/${id}/close`),
+  recordPayment: (id, body) => post(`/admin/razorpay-qr/${id}/record-payment`, body),
+};
+
 export const paymentGatewaysApi = {
   list: () => get('/admin/payments/gateways'),
   update: (id, body) => patch(`/admin/payments/gateways/${id}`, body),

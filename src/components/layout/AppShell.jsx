@@ -11,6 +11,7 @@ import {
   Clock,
   Coins,
   CreditCard,
+  QrCode,
   Flag,
   Gift,
   Handshake,
@@ -115,6 +116,12 @@ const NAV_SECTIONS = [
         to: '/payment-errors',
         label: 'Payment errors',
         icon: AlertTriangle,
+        permission: P.PAYMENTS_READ,
+      },
+      {
+        to: '/razorpay-qr',
+        label: 'Razorpay QR',
+        icon: QrCode,
         permission: P.PAYMENTS_READ,
       },
       {

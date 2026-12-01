@@ -4,7 +4,17 @@ import { CreditCard, Download } from 'lucide-react';
 import { paymentsApi } from '../api/endpoints';
 import { qk } from '../api/queryKeys';
 import { DataTable, FilterBar, Pagination } from '../components/DataTable';
-import { Button, Card, Field, Input, PageHeader, SearchInput, Select, StatusBadge } from '../components/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  Field,
+  Input,
+  PageHeader,
+  SearchInput,
+  Select,
+  StatusBadge,
+} from '../components/ui';
 import { useToast } from '../components/ui/Toast';
 import { useTableState } from '../hooks/useTableState';
 import { fmtDateTime, fmtMoney, fmtNumber, fmtTokens, shortId } from '../lib/format';
@@ -16,6 +26,7 @@ export function PaymentsPage() {
 
   const table = useTableState({
     status: searchParams.get('status') || '',
+    gateway: searchParams.get('gateway') || '',
     search: '',
     userId: '',
     from: '',
@@ -111,9 +122,12 @@ export function PaymentsPage() {
     {
       key: 'gateway',
       header: 'Gateway',
-      render: (row) => (
-        <span className="text-xs font-medium text-ink-700">{row.gateway || '—'}</span>
-      ),
+      render: (row) =>
+        row.gateway === 'ADMIN_RAZORPAY_QR' ? (
+          <Badge tone="brand">Admin Razorpay QR</Badge>
+        ) : (
+          <span className="text-xs font-medium text-ink-700">{row.gateway || '—'}</span>
+        ),
     },
     {
       key: 'method',
@@ -217,6 +231,27 @@ export function PaymentsPage() {
               ].map((s) => (
                 <option key={s} value={s}>
                   {s.replace(/_/g, ' ')}
+                </option>
+              ))}
+            </Select>
+          </Field>
+
+          <Field label="Gateway" className="w-48">
+            <Select
+              value={table.filters.gateway}
+              onChange={(e) => table.setFilter('gateway', e.target.value)}
+            >
+              <option value="">All</option>
+              {[
+                'CASHFREE',
+                'PAYGLOCAL',
+                'RAZORPAY',
+                'RAZORPAY_QR',
+                'ADMIN_RAZORPAY_QR',
+                'APPLE_IAP',
+              ].map((g) => (
+                <option key={g} value={g}>
+                  {g === 'ADMIN_RAZORPAY_QR' ? 'Admin Razorpay QR' : g.replace(/_/g, ' ')}
                 </option>
               ))}
             </Select>
