@@ -52,6 +52,8 @@ export const qk = {
   paymentErrors: (params) => ['payments', 'errors', params],
   paymentErrorListForPayment: (id, params) => ['payments', 'errors', id, params],
   paymentGateways: ['paymentGateways'],
+  razorpayQrs: (params) => ['razorpay-qr', 'list', params],
+  razorpayQr: (id) => ['razorpay-qr', 'detail', id],
 
   packages: ['packages'],
 

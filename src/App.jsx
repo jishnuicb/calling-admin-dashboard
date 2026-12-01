@@ -27,6 +27,7 @@ import { PaymentsPage } from './pages/PaymentsPage';
 import { PaymentDetailPage } from './pages/PaymentDetailPage';
 import { PaymentErrorsPage } from './pages/PaymentErrorsPage';
 import { PaymentGatewaysPage } from './pages/PaymentGatewaysPage';
+import { AdminRazorpayQrPage } from './pages/AdminRazorpayQrPage';
 import { PackagesPage, PACKAGE_MENUS } from './pages/PackagesPage';
 import { WalletsPage } from './pages/WalletsPage';
 import { EarningsPage } from './pages/EarningsPage';
@@ -185,6 +186,10 @@ export function App() {
           element={guard(S.MONEY, P.PAYMENTS_READ, <PaymentErrorsPage />)}
         />
         <Route path="payments/:id" element={guard(S.MONEY, P.PAYMENTS_READ, <PaymentDetailPage />)} />
+        <Route
+          path="razorpay-qr"
+          element={guard(S.MONEY, P.PAYMENTS_READ, <AdminRazorpayQrPage />)}
+        />
         <Route
           path="payment-gateways"
           element={guard(S.MONEY, P.PAYMENTS_READ, <PaymentGatewaysPage />)}
