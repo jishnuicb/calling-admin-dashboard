@@ -19,8 +19,18 @@ import {
   PageHeader,
   SearchInput,
   Select,
+  Textarea,
   Toggle,
 } from '../components/ui';
+
+/** Split comma / newline / whitespace-separated IP lists without dropping entries. */
+const parseIpList = (value) =>
+  String(value ?? '')
+    .split(/[\s,]+/)
+    .map((ip) => ip.trim())
+    .filter(Boolean);
+
+const isHoneypotIpsKey = (key) => key === 'security.otpHoneypot.ips';
 
 /**
  * Human-readable context for each runtime setting.
@@ -1291,8 +1301,10 @@ function EditConfigModal({ entry, onClose }) {
   const isDeliveryMode = entry.key === 'otp.whatsapp.deliveryMode';
   const isFirstPaymentBonusMode = entry.key === 'payment.firstPaymentBonus.mode';
   const isSelectEnum = isDeliveryMode || isFirstPaymentBonusMode;
+  const isHoneypotIps = isHoneypotIpsKey(entry.key);
   const [value, setValue] = useState(entry.value);
   const [description, setDescription] = useState(entry.description || '');
+  const honeypotIpCount = isHoneypotIps ? parseIpList(value).length : 0;
 
   const coercedValue = () => {
     if (isBoolean) return Boolean(value);
@@ -1323,6 +1335,7 @@ function EditConfigModal({ entry, onClose }) {
       onClose={onClose}
       title={meta.label || entry.key}
       description={entry.key}
+      size={isHoneypotIps ? 'lg' : 'md'}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -1369,6 +1382,21 @@ function EditConfigModal({ entry, onClose }) {
               ))}
             </Select>
           </Field>
+        ) : isHoneypotIps ? (
+          <Field
+            label="Honeypot IPs"
+            required
+            hint={`${honeypotIpCount} IP${honeypotIpCount === 1 ? '' : 's'} · comma or newline separated. All entries are kept.`}
+          >
+            <Textarea
+              autoFocus
+              rows={12}
+              className="font-mono text-xs leading-relaxed"
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              placeholder={'183.83.1.1\n17.94.205.162'}
+            />
+          </Field>
         ) : (
           <Field label="Value" required hint={meta.unit}>
             <Input
@@ -1391,10 +1419,25 @@ function EditConfigModal({ entry, onClose }) {
 
         {changed && (
           <div className="rounded-lg bg-ink-50 px-3.5 py-2.5 text-sm">
-            <span className="text-ink-500">Changing from </span>
-            <span className="font-medium tabular text-ink-900">{String(entry.value)}</span>
-            <span className="text-ink-500"> to </span>
-            <span className="font-medium tabular text-ink-900">{String(value)}</span>
+            {isHoneypotIps ? (
+              <p className="text-ink-600">
+                Updating honeypot list:{' '}
+                <span className="font-medium text-ink-900">
+                  {parseIpList(entry.value).length} → {honeypotIpCount} IPs
+                </span>
+              </p>
+            ) : (
+              <>
+                <span className="text-ink-500">Changing from </span>
+                <span className="break-all font-medium tabular text-ink-900">
+                  {String(entry.value)}
+                </span>
+                <span className="text-ink-500"> to </span>
+                <span className="break-all font-medium tabular text-ink-900">
+                  {String(value)}
+                </span>
+              </>
+            )}
           </div>
         )}
 
@@ -1463,6 +1506,8 @@ export function ConfigPage() {
             {groupEntries.map((entry) => {
               const meta = CONFIG_META[entry.key] || {};
               const isBoolean = typeof entry.value === 'boolean';
+              const isHoneypotIps = isHoneypotIpsKey(entry.key);
+              const honeypotIps = isHoneypotIps ? parseIpList(entry.value) : [];
 
               return (
                 <div
@@ -1480,23 +1525,50 @@ export function ConfigPage() {
                     <p className="mt-1 max-w-2xl text-xs text-ink-500">
                       {meta.note || entry.description}
                     </p>
+
+                    {isHoneypotIps && (
+                      <div className="mt-2 min-w-0 max-w-full">
+                        <div className="mb-1.5 flex flex-wrap items-center gap-2">
+                          <Badge tone="neutral">
+                            {honeypotIps.length} IP{honeypotIps.length === 1 ? '' : 's'}
+                          </Badge>
+                        </div>
+                        <div className="max-h-48 overflow-y-auto rounded-lg border border-ink-100 bg-ink-50/60 p-2">
+                          <div className="flex flex-wrap gap-1.5">
+                            {honeypotIps.map((ip, index) => (
+                              <code
+                                key={`${ip}-${index}`}
+                                className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-ink-700 ring-1 ring-ink-100"
+                              >
+                                {ip}
+                              </code>
+                            ))}
+                            {!honeypotIps.length && (
+                              <span className="text-xs text-ink-400">No IPs configured</span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex shrink-0 items-center gap-3">
-                    <div className="text-right">
-                      {isBoolean ? (
-                        <Badge tone={entry.value ? 'success' : 'neutral'}>
-                          {entry.value ? 'Enabled' : 'Disabled'}
-                        </Badge>
-                      ) : (
-                        <>
-                          <p className="text-lg font-semibold tabular text-ink-900">
-                            {String(entry.value)}
-                          </p>
-                          {meta.unit && <p className="text-[11px] text-ink-500">{meta.unit}</p>}
-                        </>
-                      )}
-                    </div>
+                    {!isHoneypotIps && (
+                      <div className="max-w-xs text-right">
+                        {isBoolean ? (
+                          <Badge tone={entry.value ? 'success' : 'neutral'}>
+                            {entry.value ? 'Enabled' : 'Disabled'}
+                          </Badge>
+                        ) : (
+                          <>
+                            <p className="break-all text-lg font-semibold tabular text-ink-900">
+                              {String(entry.value)}
+                            </p>
+                            {meta.unit && <p className="text-[11px] text-ink-500">{meta.unit}</p>}
+                          </>
+                        )}
+                      </div>
+                    )}
                     {writable && (
                       <Button size="sm" variant="secondary" onClick={() => setEditing(entry)}>
                         Edit

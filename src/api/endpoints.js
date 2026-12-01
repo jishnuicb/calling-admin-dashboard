@@ -66,6 +66,8 @@ export const listenersApi = {
   revealBank: (id, body) => post(`/admin/listeners/applications/${id}/bank-details/reveal`, body),
   revealPhone: (id, body) => post(`/admin/listeners/applications/${id}/phone/reveal`, body),
   addNotes: (id, body) => post(`/admin/listeners/applications/${id}/notes`, body),
+  listNotes: (id) => get(`/admin/listeners/applications/${id}/notes`),
+  setPan: (id, body) => put(`/admin/listeners/applications/${id}/pan`, body),
   updateDisplayName: (id, body) =>
     patch(`/admin/listeners/applications/${id}/display-name`, body),
   updateProfile: (id, body) => patch(`/admin/listeners/applications/${id}/profile`, body),

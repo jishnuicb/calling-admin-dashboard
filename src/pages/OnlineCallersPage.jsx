@@ -6,7 +6,7 @@ import { qk } from '../api/queryKeys';
 import { AdminMaskedName } from '../components/AdminMaskedName';
 import { DataTable } from '../components/DataTable';
 import { Badge, Button, Card, ErrorState, PageHeader, StatusBadge } from '../components/ui';
-import { fmtRelative, titleCase } from '../lib/format';
+import { fmtRelative, fmtTokens, titleCase } from '../lib/format';
 
 export function OnlineCallersPage() {
   const navigate = useNavigate();
@@ -70,6 +70,14 @@ export function OnlineCallersPage() {
       key: 'status',
       header: 'Status',
       render: (row) => <StatusBadge status={row.status} />,
+    },
+    {
+      key: 'walletBalance',
+      header: 'Balance',
+      align: 'right',
+      render: (row) => (
+        <span className="tabular text-ink-800">{fmtTokens(row.walletBalance ?? 0)}</span>
+      ),
     },
     {
       key: 'sockets',
