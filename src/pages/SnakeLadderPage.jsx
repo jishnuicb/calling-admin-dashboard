@@ -283,11 +283,11 @@ export function SnakeLadderPage() {
     <>
       <PageHeader
         title="Snake & Ladder"
-        description="In-call mini-game. Points are separate from wallet tokens. Disabled by default."
+        description="Games → Snake & Ladder. Settings and match history. Shared combined leaderboard (Card + S&L) lives under Games → Card Guess. This weekly tab is S&L-only for ops."
         actions={
           <span className="inline-flex items-center gap-1.5 text-xs text-ink-500">
             <Dices className="size-3.5" />
-            Activity
+            Games
           </span>
         }
       />

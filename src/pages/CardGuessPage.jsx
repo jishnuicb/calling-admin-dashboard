@@ -470,11 +470,11 @@ export function CardGuessPage() {
     <>
       <PageHeader
         title="Card Guess"
-        description="Mini-game settings, round history, and listener leaderboards (points go to the guesser)."
+        description="Games → Card Guess. Settings, rounds, and the shared listener leaderboard (Card Guess + Snake & Ladder points combined in totalPoints)."
         actions={
           <span className="inline-flex items-center gap-1.5 text-xs text-ink-500">
             <Spade className="size-3.5" />
-            Activity
+            Games
           </span>
         }
       />

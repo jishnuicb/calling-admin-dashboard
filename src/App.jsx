@@ -257,14 +257,18 @@ export function App() {
 
         <Route path="calls" element={guard(S.ACTIVITY, P.CALLS_READ, <CallsPage />)} />
         <Route path="calls/:id" element={guard(S.ACTIVITY, P.CALLS_READ, <CallDetailPage />)} />
+        <Route path="games" element={<Navigate to="/games/card-guess" replace />} />
         <Route
-          path="card-guess"
+          path="games/card-guess"
           element={guard(S.ACTIVITY, P.CARD_GUESS_READ, <CardGuessPage />)}
         />
         <Route
-          path="snake-ladder"
+          path="games/snake-ladder"
           element={guard(S.ACTIVITY, P.SNAKE_LADDER_READ, <SnakeLadderPage />)}
         />
+        {/* Legacy redirects */}
+        <Route path="card-guess" element={<Navigate to="/games/card-guess" replace />} />
+        <Route path="snake-ladder" element={<Navigate to="/games/snake-ladder" replace />} />
         <Route path="crashes" element={guard(S.ACTIVITY, P.CRASHES_READ, <AppCrashesPage />)} />
 
         <Route path="moderation" element={guard(S.ACTIVITY, P.MODERATION_READ, <ModerationPage />)} />
