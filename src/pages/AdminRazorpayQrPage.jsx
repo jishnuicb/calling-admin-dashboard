@@ -109,6 +109,104 @@ function CreateQrModal({ open, onClose, onCreated }) {
   );
 }
 
+function MarkCreditedModal({ open, onClose, row, onCredited }) {
+  const [amountPaid, setAmountPaid] = useState('');
+  const [razorpayPaymentId, setRazorpayPaymentId] = useState('');
+  const [paidAtLocal, setPaidAtLocal] = useState('');
+  const [note, setNote] = useState('');
+
+  useEffect(() => {
+    if (open && row) {
+      setAmountPaid(row.amountPaid != null ? String(row.amountPaid) : '');
+      setRazorpayPaymentId(row.razorpayPaymentId || '');
+      setPaidAtLocal('');
+      setNote('');
+    }
+  }, [open, row]);
+
+  const mutation = useApiMutation({
+    mutationFn: (body) => adminRazorpayQrApi.markCredited(row.id, body),
+    successMessage: 'QR marked as CREDITED',
+    invalidate: [['razorpay-qr']],
+    onSuccess: (result) => {
+      onCredited?.(result);
+      onClose();
+    },
+  });
+
+  const canSubmit = Number(amountPaid) > 0;
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Mark as credited"
+      description="Use when the user paid an older QR (or webhook never arrived). This only sets status to CREDITED — you still need “Add to payments” to put it in payment history and credit tokens."
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            onClick={() => {
+              const body = {
+                amountPaid: Number(amountPaid),
+                razorpayPaymentId: razorpayPaymentId.trim() || null,
+                note: note.trim() || null,
+              };
+              if (paidAtLocal.trim()) {
+                const d = new Date(paidAtLocal);
+                if (!Number.isNaN(d.getTime())) body.paidAt = d.toISOString();
+              }
+              mutation.mutate(body);
+            }}
+            loading={mutation.isPending}
+            disabled={!canSubmit}
+          >
+            Mark credited
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        {mutation.error && <ErrorState error={mutation.error} compact />}
+        <Field label="Amount paid (INR)" required hint="Enter what the customer actually paid.">
+          <Input
+            type="number"
+            min={0.01}
+            step="0.01"
+            value={amountPaid}
+            onChange={(e) => setAmountPaid(e.target.value)}
+          />
+        </Field>
+        <Field label="Razorpay payment id" hint="Optional — from Razorpay dashboard / UTR reference.">
+          <Input
+            value={razorpayPaymentId}
+            maxLength={120}
+            placeholder="pay_…"
+            onChange={(e) => setRazorpayPaymentId(e.target.value)}
+          />
+        </Field>
+        <Field label="Paid at" hint="Optional — leave blank to use now (local time).">
+          <Input
+            type="datetime-local"
+            value={paidAtLocal}
+            onChange={(e) => setPaidAtLocal(e.target.value)}
+          />
+        </Field>
+        <Field label="Note">
+          <Input
+            value={note}
+            maxLength={500}
+            placeholder="e.g. Paid on previous QR shared earlier"
+            onChange={(e) => setNote(e.target.value)}
+          />
+        </Field>
+      </div>
+    </Modal>
+  );
+}
+
 function RecordPaymentModal({ open, onClose, row }) {
   const [userSearch, setUserSearch] = useState('');
   const debouncedUserSearch = useDebounced(userSearch, 350);
@@ -268,7 +366,7 @@ function RecordPaymentModal({ open, onClose, row }) {
   );
 }
 
-function QrDetailPanel({ id, onRecord }) {
+function QrDetailPanel({ id, onRecord, onMarkCredited }) {
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: qk.razorpayQr(id),
     queryFn: () => adminRazorpayQrApi.get(id),
@@ -310,12 +408,13 @@ function QrDetailPanel({ id, onRecord }) {
   }
 
   const row = data;
+  const canMarkCredited = (row.status === 'ACTIVE' || row.status === 'FAILED') && !row.recorded;
   const canRecord = row.status === 'CREDITED' && !row.recorded;
 
   return (
     <Card
       title={row.name}
-      description={`Status updates in IST via webhook. Auto-refresh while ACTIVE.`}
+      description={`Status updates in IST via webhook. Auto-refresh while ACTIVE. If they paid an old QR, mark credited manually, then add to payments.`}
       actions={
         <div className="flex flex-wrap gap-2">
           {row.imageUrl && (
@@ -336,6 +435,11 @@ function QrDetailPanel({ id, onRecord }) {
               Close QR
             </Button>
           )}
+          {canMarkCredited && (
+            <Button variant="secondary" onClick={() => onMarkCredited(row)}>
+              Mark as credited
+            </Button>
+          )}
           {canRecord && (
             <Button onClick={() => onRecord(row)}>
               Add to payments
@@ -347,6 +451,7 @@ function QrDetailPanel({ id, onRecord }) {
       <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={STATUS_TONE[row.status] || 'neutral'}>{row.status}</Badge>
+          {row.creditedManually && <Badge tone="info">Marked manually</Badge>}
           {row.recorded && <Badge tone="success">Recorded in payments</Badge>}
         </div>
 
@@ -445,6 +550,7 @@ export function AdminRazorpayQrPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
   const [recordRow, setRecordRow] = useState(null);
+  const [markCreditedRow, setMarkCreditedRow] = useState(null);
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.razorpayQrs(table.params),
@@ -475,6 +581,9 @@ export function AdminRazorpayQrPage() {
         render: (row) => (
           <div className="flex flex-col gap-1">
             <Badge tone={STATUS_TONE[row.status] || 'neutral'}>{row.status}</Badge>
+            {row.creditedManually && !row.recorded && (
+              <span className="text-[11px] text-sky-700">Marked manually</span>
+            )}
             {row.recorded && <span className="text-[11px] text-emerald-700">In payments</span>}
           </div>
         ),
@@ -537,7 +646,7 @@ export function AdminRazorpayQrPage() {
     <>
       <PageHeader
         title="Razorpay QR"
-        description="Create an open-amount UPI QR, share on WhatsApp, watch webhook status (IST), then manually add the payment with tokens to credit."
+        description="Create an open-amount UPI QR, share on WhatsApp, watch webhook status (IST), then add the payment with tokens. If they paid an older QR, mark credited manually first."
         actions={
           writable ? (
             <Button onClick={() => setCreateOpen(true)}>
@@ -598,7 +707,11 @@ export function AdminRazorpayQrPage() {
         </div>
 
         <div className="xl:col-span-2">
-          <QrDetailPanel id={selectedId} onRecord={setRecordRow} />
+          <QrDetailPanel
+            id={selectedId}
+            onRecord={setRecordRow}
+            onMarkCredited={setMarkCreditedRow}
+          />
         </div>
       </div>
 
@@ -607,6 +720,16 @@ export function AdminRazorpayQrPage() {
         onClose={() => setCreateOpen(false)}
         onCreated={(row) => {
           if (row?.id) setSelectedId(row.id);
+        }}
+      />
+      <MarkCreditedModal
+        open={Boolean(markCreditedRow)}
+        onClose={() => setMarkCreditedRow(null)}
+        row={markCreditedRow}
+        onCredited={(row) => {
+          if (row?.id) setSelectedId(row.id);
+          // Offer record step immediately after manual credit.
+          if (row?.status === 'CREDITED' && !row.recorded) setRecordRow(row);
         }}
       />
       <RecordPaymentModal

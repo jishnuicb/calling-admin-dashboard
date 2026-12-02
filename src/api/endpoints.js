@@ -272,6 +272,7 @@ export const adminRazorpayQrApi = {
   get: (id) => get(`/admin/razorpay-qr/${id}`),
   create: (body) => post('/admin/razorpay-qr', body),
   close: (id) => post(`/admin/razorpay-qr/${id}/close`),
+  markCredited: (id, body) => post(`/admin/razorpay-qr/${id}/mark-credited`, body),
   recordPayment: (id, body) => post(`/admin/razorpay-qr/${id}/record-payment`, body),
 };
 
