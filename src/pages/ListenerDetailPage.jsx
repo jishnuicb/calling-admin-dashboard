@@ -704,13 +704,28 @@ export function ListenerDetailPage() {
   });
 
   const setPan = useApiMutation({
-    mutationFn: () =>
-      listenersApi.setPan(id, { panNumber: panInput.trim().toUpperCase() }),
+    mutationFn: (panNumber) => listenersApi.setPan(id, { panNumber }),
     successMessage: 'PAN saved (encrypted)',
-    invalidate: [qk.listener(id), ['listeners']],
-    onSuccess: (data) => {
+    // Only refresh list caches. Detail is patched below — invalidating
+    // ['listeners'] / detail here can refetch stale data and wipe the update.
+    invalidate: [['listeners', 'list']],
+    onSuccess: (data, panNumber) => {
       setPanInput('');
-      if (data) queryClient.setQueryData(qk.listener(id), data);
+      const masked =
+        data?.panNumberMasked ||
+        (panNumber && panNumber.length >= 5 ? `XXXXX${panNumber.slice(5)}` : null);
+      const panPatch = {
+        panNumberMasked: masked,
+        panProvided: Boolean(data?.panProvided ?? masked),
+        panRevealed: Boolean(data?.panRevealed),
+        ...(data?.panNumber ? { panNumber: data.panNumber } : {}),
+      };
+      const next = data ? { ...data, ...panPatch } : panPatch;
+      queryClient.setQueryData(qk.listener(id), (prev) =>
+        prev ? { ...prev, ...next } : next,
+      );
+      // view = revealedApp || application — keep overlay in sync or UI stays stale.
+      setRevealedApp((prev) => (prev ? { ...prev, ...panPatch } : prev));
     },
   });
 
@@ -1387,7 +1402,7 @@ export function ListenerDetailPage() {
                 size="sm"
                 loading={setPan.isPending}
                 disabled={!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(panInput.trim().toUpperCase())}
-                onClick={() => setPan.mutate()}
+                onClick={() => setPan.mutate(panInput.trim().toUpperCase())}
               >
                 Save PAN
               </Button>
