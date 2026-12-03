@@ -241,6 +241,7 @@ function AnnouncementFormModal({ open, onClose, row }) {
             >
               <option value="caller">Callers</option>
               <option value="listener">Listeners</option>
+              <option value="both">Both</option>
             </Select>
           </Field>
         </div>
@@ -431,6 +432,7 @@ export function AnnouncementsPage() {
               <option value="">All</option>
               <option value="caller">Callers</option>
               <option value="listener">Listeners</option>
+              <option value="both">Both</option>
             </Select>
           </Field>
           <Field label="Type" className="w-36">
