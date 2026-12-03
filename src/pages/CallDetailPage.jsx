@@ -146,6 +146,19 @@ export function CallDetailPage() {
                 value: `${call.ratePerSecond} tokens/s`,
               },
               {
+                label: 'Rate window',
+                value: call.rateBilling ? (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Badge tone={call.rateBilling.currentWindow === 'PEAK' ? 'warning' : 'neutral'}>
+                      {call.rateBilling.currentWindow === 'PEAK' ? 'Peak (current)' : 'Normal (current)'}
+                    </Badge>
+                    {call.rateBilling.crossedPeakBoundary ? (
+                      <Badge tone="info">Crossed peak boundary</Badge>
+                    ) : null}
+                  </div>
+                ) : null,
+              },
+              {
                 label: 'Caller balance at start',
                 value: call.callerBalanceAtStart != null ? fmtTokens(call.callerBalanceAtStart) : null,
               },
@@ -290,6 +303,64 @@ export function CallDetailPage() {
               )}
             </div>
           </Card>
+
+          {call.rateBilling && (
+            <Card
+              title="Peak / normal rates"
+              description="IST peak is 00:00–06:00. Mid-call flips lock the prior segment; one call row stays."
+            >
+              <div className="space-y-3 text-sm">
+                <div className="flex flex-wrap gap-1.5">
+                  <Badge tone={call.rateBilling.currentWindow === 'PEAK' ? 'warning' : 'neutral'}>
+                    Current: {call.rateBilling.currentWindow}
+                  </Badge>
+                  {call.rateBilling.crossedPeakBoundary ? (
+                    <Badge tone="info">Split across boundary</Badge>
+                  ) : (
+                    <Badge tone="neutral">Single window</Badge>
+                  )}
+                </div>
+
+                {call.rateBilling.priorSegment && (
+                  <div className="rounded-lg border border-ink-100 bg-ink-50/60 px-3 py-2">
+                    <p className="text-xs font-medium text-ink-500">
+                      Before flip ({call.rateBilling.priorSegment.windowLabel})
+                    </p>
+                    <p className="mt-1 text-ink-800">
+                      {fmtDuration(call.rateBilling.priorSegment.billableSeconds)}
+                      {' · '}
+                      {fmtTokens(call.rateBilling.priorSegment.tokensLockedExact)}
+                      {call.rateBilling.priorSegment.approxRatePerSecond != null
+                        ? ` · ~${call.rateBilling.priorSegment.approxRatePerSecond}/s`
+                        : ''}
+                    </p>
+                    {call.rateBilling.priorSegment.earnPaiseLocked > 0 && (
+                      <p className="mt-0.5 text-xs text-ink-500">
+                        Listener earn locked:{' '}
+                        {(call.rateBilling.priorSegment.earnPaiseLocked / 100).toFixed(2)} ₹
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                <div className="rounded-lg border border-ink-100 px-3 py-2">
+                  <p className="text-xs font-medium text-ink-500">
+                    After flip / current ({call.rateBilling.currentSegment.windowLabel})
+                  </p>
+                  <p className="mt-1 text-ink-800">
+                    {fmtDuration(call.rateBilling.currentSegment.billableSeconds)}
+                    {' · '}
+                    {call.rateBilling.currentSegment.ratePerSecond}/s
+                  </p>
+                  {call.rateBilling.listenerEarnPaisePerSecond != null && (
+                    <p className="mt-0.5 text-xs text-ink-500">
+                      Listener earn: {call.rateBilling.listenerEarnPaisePerSecond} paise/s
+                    </p>
+                  )}
+                </div>
+              </div>
+            </Card>
+          )}
 
           <Card title="Caller">
             <p className="text-sm font-medium text-ink-900">

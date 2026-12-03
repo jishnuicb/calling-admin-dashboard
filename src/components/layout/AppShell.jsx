@@ -238,6 +238,7 @@ const NAV_SECTIONS = [
       { to: '/ip-blocks', label: 'Blocked IPs', icon: ShieldBan, permission: P.SECURITY_READ },
       { to: '/legal', label: 'Legal documents', icon: Scale, permission: P.LEGAL_READ },
       { to: '/banners', label: 'Banners', icon: GalleryHorizontal, permission: P.BANNERS_READ },
+      { to: '/announcements', label: 'Announcements', icon: Megaphone, permission: P.ANNOUNCEMENTS_READ },
       { to: '/rbac', label: 'Admins & roles', icon: ShieldCheck, permission: P.ADMINS_READ },
       { to: '/audit', label: 'Audit log', icon: ScrollText, permission: P.AUDIT_READ },
     ],

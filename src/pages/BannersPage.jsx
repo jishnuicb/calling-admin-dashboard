@@ -269,7 +269,7 @@ function BannerFormModal({ open, onClose, banner }) {
         </Field>
         <Field
           label="Image"
-          hint="Optional. Upload a file or paste a public URL. Sent to the app as key image."
+          hint="Optional. Upload a file or paste a public URL. Recommended size: 1200 × 500. Sent to the app as key image."
         >
           <div className="space-y-2">
             {form.image ? (

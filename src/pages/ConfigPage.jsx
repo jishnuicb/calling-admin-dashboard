@@ -210,6 +210,11 @@ const CONFIG_META = {
     note: 'Applied when a caller browses listeners without choosing a language. Must match a language name in the master list, or no default is applied.',
     group: 'Discovery',
   },
+  'discovery.showBusyUsers': {
+    label: 'Show busy users',
+    note: 'When on, the app may show busy listeners/users in discovery. When off, the app should hide busy users. Returned as showBusyUsers on GET /app/settings. Default on.',
+    group: 'Discovery',
+  },
   'fakeListeners.enabled': {
     label: 'Always-busy decoy listeners enabled',
     note: 'When on, up to maxActive marked decoys stay in the caller list as busy. Managed on the Fake listeners page.',

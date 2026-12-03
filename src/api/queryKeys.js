@@ -143,6 +143,7 @@ export const qk = {
   legal: (slug) => ['legal', 'detail', slug],
 
   banners: (params) => ['banners', params],
+  announcements: (params) => ['announcements', params],
 
   reportTypes: ['reports', 'types'],
   reportData: (type, params) => ['reports', type, params],

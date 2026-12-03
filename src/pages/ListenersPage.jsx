@@ -26,7 +26,7 @@ import { useApiMutation } from '../hooks/useApiMutation';
 import { useAuth } from '../auth/AuthContext';
 import { P } from '../auth/permissions';
 import { useToast } from '../components/ui/Toast';
-import { fmtDateTimeSeconds, fmtRelative, titleCase } from '../lib/format';
+import { fmtDate, fmtDateTimeSeconds, fmtRelative, titleCase } from '../lib/format';
 
 /** Loads and shows full verification-notes history (IST timestamps). */
 function VerificationNotesHistoryModal({ applicationId, displayName, onClose }) {
@@ -404,6 +404,26 @@ export function ListenersPage({ variant = 'applications' }) {
       key: 'gender',
       header: 'Gender',
       render: (row) => titleCase(row.gender) || '—',
+    },
+    {
+      key: 'age',
+      header: 'Age',
+      render: (row) =>
+        row.age != null ? (
+          <span className="tabular text-ink-800">{row.age}</span>
+        ) : (
+          <span className="text-ink-400">—</span>
+        ),
+    },
+    {
+      key: 'dateOfBirth',
+      header: 'DOB',
+      render: (row) =>
+        row.dateOfBirth ? (
+          <span className="text-xs text-ink-700">{fmtDate(row.dateOfBirth)}</span>
+        ) : (
+          <span className="text-ink-400">—</span>
+        ),
     },
     {
       key: 'languages',

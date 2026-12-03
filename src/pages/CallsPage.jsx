@@ -106,7 +106,21 @@ export function CallsPage() {
       key: 'rate',
       header: 'Rate',
       align: 'right',
-      render: (row) => <span className="text-xs text-ink-600">{row.ratePerSecond}/s</span>,
+      render: (row) => {
+        const rb = row.rateBilling;
+        const crossed = Boolean(rb?.crossedPeakBoundary);
+        const windowLabel = rb?.currentWindow || null;
+        return (
+          <div className="flex flex-col items-end gap-0.5">
+            <span className="text-xs text-ink-600">{row.ratePerSecond}/s</span>
+            {crossed ? (
+              <Badge tone="warning">peak split</Badge>
+            ) : windowLabel === 'PEAK' ? (
+              <span className="text-[11px] text-amber-700">peak</span>
+            ) : null}
+          </div>
+        );
+      },
     },
     {
       key: 'endReason',

@@ -552,6 +552,14 @@ export const legalApi = {
   upsert: (slug, body) => put(`/admin/legal/${slug}`, body),
 };
 
+export const announcementsApi = {
+  list: (params) => get('/admin/announcements', params),
+  get: (id) => get(`/admin/announcements/${id}`),
+  create: (body) => post('/admin/announcements', body),
+  update: (id, body) => patch(`/admin/announcements/${id}`, body),
+  remove: (id) => del(`/admin/announcements/${id}`),
+};
+
 export const bannersApi = {
   list: (params) => get('/admin/banners', params),
   get: (id) => get(`/admin/banners/${id}`),

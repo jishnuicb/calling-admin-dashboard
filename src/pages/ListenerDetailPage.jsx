@@ -127,8 +127,24 @@ const DECISIONS = {
   },
 };
 
+/** Calendar age from YYYY-MM-DD (matches server whole-year rule). */
+function ageFromDobInput(yyyyMmDd) {
+  if (!yyyyMmDd || !/^\d{4}-\d{2}-\d{2}$/.test(yyyyMmDd)) return null;
+  const [y, m, d] = yyyyMmDd.split('-').map(Number);
+  const now = new Date();
+  let age = now.getFullYear() - y;
+  const month = now.getMonth() + 1;
+  const day = now.getDate();
+  if (month < m || (month === m && day < d)) age -= 1;
+  return age;
+}
+
 function EditProfileModal({ application, onClose }) {
   const [bio, setBio] = useState(application.bio || '');
+  const [dateOfBirth, setDateOfBirth] = useState(() => {
+    const d = fmtDate(application.dateOfBirth, 'yyyy-MM-dd');
+    return d && d !== '—' ? d : '';
+  });
   const [selectedIds, setSelectedIds] = useState(
     () => new Set((application.languages || []).map((l) => l.id).filter(Boolean)),
   );
@@ -144,6 +160,10 @@ function EditProfileModal({ application, onClose }) {
     (l) => l.id && l.active === false && selectedIds.has(l.id),
   );
 
+  const computedAge = ageFromDobInput(dateOfBirth);
+  const dobValid =
+    Boolean(dateOfBirth) && computedAge != null && computedAge >= 18 && computedAge <= 100;
+
   const mutation = useApiMutation({
     mutationFn: () => {
       const activeIdSet = new Set(activeLanguages.map((l) => l.id));
@@ -152,9 +172,10 @@ function EditProfileModal({ application, onClose }) {
       return listenersApi.updateProfile(application.id, {
         bio: bio.trim() || null,
         languageIds,
+        dateOfBirth: dateOfBirth || undefined,
       });
     },
-    successMessage: 'Listener bio and languages updated',
+    successMessage: 'Listener profile updated',
     invalidate: [qk.listener(application.id), ['listeners']],
     onSuccess: () => onClose(),
   });
@@ -171,14 +192,14 @@ function EditProfileModal({ application, onClose }) {
   const activeSelectedCount = [...selectedIds].filter((id) =>
     activeLanguages.some((l) => l.id === id),
   ).length;
-  const canSave = activeSelectedCount >= 1;
+  const canSave = activeSelectedCount >= 1 && dobValid;
 
   return (
     <Modal
       open
       onClose={onClose}
-      title="Edit bio & languages"
-      description="Changes apply to the same fields the listener app and discovery use."
+      title="Edit profile"
+      description="Bio, languages, and date of birth. Age is calculated automatically from DOB."
       size="lg"
       footer={
         <>
@@ -196,6 +217,32 @@ function EditProfileModal({ application, onClose }) {
       }
     >
       <div className="space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label="Date of birth"
+            required
+            hint="Must be 18+. Age updates automatically."
+          >
+            <Input
+              type="date"
+              value={dateOfBirth === '—' ? '' : dateOfBirth}
+              onChange={(e) => setDateOfBirth(e.target.value)}
+            />
+          </Field>
+          <Field label="Age" hint="Derived from date of birth (not stored separately).">
+            <Input
+              readOnly
+              value={
+                computedAge == null
+                  ? '—'
+                  : computedAge < 18
+                    ? `${computedAge} (under 18 — not allowed)`
+                    : `${computedAge} years`
+              }
+            />
+          </Field>
+        </div>
+
         <Field label="Bio / description" hint="Shown on the listener profile. Leave empty to clear.">
           <Textarea
             rows={4}
@@ -832,7 +879,7 @@ export function ListenerDetailPage() {
             {can(P.LISTENERS_APPROVE) && (
               <Button variant="secondary" onClick={() => setEditProfileOpen(true)}>
                 <Pencil className="size-4" />
-                Edit bio & languages
+                Edit profile
               </Button>
             )}
             {canReject && (
@@ -959,13 +1006,27 @@ export function ListenerDetailPage() {
                     `${application.age} years`
                   ) : (
                     <span className="text-amber-700">
-                      No date of birth on file — must re-apply before approval
+                      No date of birth on file — edit profile to set DOB
                     </span>
                   ),
               },
-
-              
-              { label: 'Date of birth', value: fmtDate(application.dateOfBirth) },
+              {
+                label: 'Date of birth',
+                value: (
+                  <span className="inline-flex items-center gap-2">
+                    {fmtDate(application.dateOfBirth)}
+                    {can(P.LISTENERS_APPROVE) && (
+                      <button
+                        type="button"
+                        className="text-xs font-medium text-brand-700 hover:underline"
+                        onClick={() => setEditProfileOpen(true)}
+                      >
+                        Edit
+                      </button>
+                    )}
+                  </span>
+                ),
+              },
               {
                 label: 'Phone number',
                 value: (

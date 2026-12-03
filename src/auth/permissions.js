@@ -92,6 +92,9 @@ export const P = {
   BANNERS_READ: 'banners:read',
   BANNERS_WRITE: 'banners:write',
 
+  ANNOUNCEMENTS_READ: 'announcements:read',
+  ANNOUNCEMENTS_WRITE: 'announcements:write',
+
   ADMINS_READ: 'admins:read',
   ADMINS_WRITE: 'admins:write',
   AUDIT_READ: 'audit:read',
