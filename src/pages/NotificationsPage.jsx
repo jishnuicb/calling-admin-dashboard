@@ -286,16 +286,41 @@ const REENGAGEMENT_AUDIENCES = [
     label: 'Phone, outside India — registered X days ago, never called',
     hint: 'Verified phone, dial code other than +91, account created on or before that day, and no call yet.',
   },
+  {
+    value: 'EMAIL_CALLERS_REGISTERED',
+    label: 'All email callers — registered X days ago',
+    hint: 'Google/Apple callers (not approved listeners) whose account was created on or before that day. Supports batching so you can send 100 at a time without re-notifying earlier batches.',
+    batchable: true,
+  },
+  {
+    value: 'PHONE_CALLERS_REGISTERED',
+    label: 'All phone callers — registered X days ago',
+    hint: 'Phone callers without Google/Apple (not approved listeners) whose account was created on or before that day. Supports batching so you can send 100 at a time without re-notifying earlier batches.',
+    batchable: true,
+  },
 ];
+
+/** Classic CALLERS audience — batchable, no days cutoff. */
+const CALLERS_AUDIENCE = {
+  value: 'CALLERS',
+  label: 'Callers (users without an approved application)',
+  hint: 'All callers (not approved listeners), ordered by last activity. Supports batching so you can send 100 at a time without re-notifying earlier batches.',
+  batchable: true,
+};
 
 const reengagementByValue = Object.fromEntries(
   REENGAGEMENT_AUDIENCES.map((item) => [item.value, item]),
 );
 
+const isBatchableAudience = (audience) =>
+  audience === CALLERS_AUDIENCE.value || Boolean(reengagementByValue[audience]?.batchable);
+
 function SendTab() {
   const [form, setForm] = useState({
     audience: 'ALL',
     days: '7',
+    batchSize: '100',
+    campaignKey: '',
     userIds: '',
     templateKey: '',
     title: '',
@@ -313,9 +338,17 @@ function SendTab() {
   const mutation = useApiMutation({
     mutationFn: () => {
       const payload = { audience: form.audience, channel: form.channel };
+      const audienceMeta = reengagementByValue[form.audience];
 
-      if (reengagementByValue[form.audience]) {
+      if (audienceMeta) {
         payload.days = Number(form.days);
+      }
+
+      if (isBatchableAudience(form.audience)) {
+        payload.batchSize = Number(form.batchSize);
+        if (form.campaignKey.trim()) {
+          payload.campaignKey = form.campaignKey.trim();
+        }
       }
 
       if (form.audience === 'SPECIFIC') {
@@ -346,23 +379,44 @@ function SendTab() {
 
       return notificationsApi.send(payload);
     },
-    successMessage: (data) =>
-      `Queued for ${data.queued ?? data.recipients ?? 'the selected'} recipient(s)`,
+    successMessage: (data) => {
+      if (data?.campaignKey != null) {
+        const left = data.remaining ?? 0;
+        return `Sent ${data.sent ?? data.targeted ?? 0} in this batch` +
+          (left > 0 ? ` — ${left} still remaining` : ' — campaign complete');
+      }
+      return `Queued for ${data.queued ?? data.targeted ?? data.recipients ?? 'the selected'} recipient(s)`;
+    },
     invalidate: [['notifications', 'history']],
-    onSuccess: (data) => setResult(data),
+    onSuccess: (data) => {
+      setResult(data);
+      // Keep the same campaign key so the next batch skips already-sent users.
+      if (data?.campaignKey) {
+        setForm((prev) => ({ ...prev, campaignKey: data.campaignKey }));
+      }
+    },
   });
 
   const usingTemplate = Boolean(form.templateKey);
   const specificCount = form.userIds.split(/[\s,]+/).filter(Boolean).length;
   const reengagement = reengagementByValue[form.audience];
+  const batchable = isBatchableAudience(form.audience);
   const daysValue = Number(form.days);
   const daysOk =
     form.days !== '' && Number.isInteger(daysValue) && daysValue >= 0 && daysValue <= 3650;
+  const batchSizeValue = Number(form.batchSize);
+  const batchOk =
+    !batchable ||
+    (form.batchSize !== '' &&
+      Number.isInteger(batchSizeValue) &&
+      batchSizeValue >= 1 &&
+      batchSizeValue <= 5000);
 
   const canSend =
     (usingTemplate || (form.title.trim() && form.body.trim())) &&
     (form.audience !== 'SPECIFIC' || specificCount > 0) &&
-    (!reengagement || daysOk);
+    (!reengagement || daysOk) &&
+    batchOk;
 
   return (
     <div className="grid gap-4 lg:grid-cols-3">
@@ -376,7 +430,7 @@ function SendTab() {
               onChange={(e) => setForm({ ...form, audience: e.target.value })}
             >
               <option value="ALL">Everyone</option>
-              <option value="CALLERS">Callers (users without an approved application)</option>
+              <option value="CALLERS">{CALLERS_AUDIENCE.label}</option>
               <option value="LISTENERS">Approved listeners</option>
               <option value="PAID_USERS">Only paid users</option>
               <option value="SPECIFIC">Specific user ids</option>
@@ -386,6 +440,9 @@ function SendTab() {
                 </option>
               ))}
             </Select>
+            {form.audience === 'CALLERS' && (
+              <p className="mt-1 text-xs text-ink-500">{CALLERS_AUDIENCE.hint}</p>
+            )}
           </Field>
 
           {reengagement && (
@@ -402,6 +459,35 @@ function SendTab() {
                 onChange={(e) => setForm({ ...form, days: e.target.value })}
               />
             </Field>
+          )}
+
+          {batchable && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field
+                label="Batch size"
+                required
+                hint="How many users to notify in this send. Already-notified users in this campaign are skipped automatically."
+              >
+                <Input
+                  type="number"
+                  min={1}
+                  max={5000}
+                  value={form.batchSize}
+                  onChange={(e) => setForm({ ...form, batchSize: e.target.value })}
+                />
+              </Field>
+              <Field
+                label="Campaign key"
+                hint="Optional. Leave blank on the first batch — the server returns a key. Keep the same title, body, and key for the next batch so prior recipients are skipped."
+              >
+                <Input
+                  value={form.campaignKey}
+                  onChange={(e) => setForm({ ...form, campaignKey: e.target.value })}
+                  placeholder="auto after first send"
+                  className="font-mono text-xs"
+                />
+              </Field>
+            </div>
           )}
 
           {form.audience === 'SPECIFIC' && (
@@ -495,6 +581,12 @@ function SendTab() {
                 This reaches every user on the platform. There is no undo.
               </p>
             )}
+            {batchable && (
+              <p className="text-xs text-ink-500">
+                Each send notifies the next batch only. Prior batches for the same campaign are
+                excluded.
+              </p>
+            )}
           </div>
         </div>
       </Card>
@@ -515,11 +607,37 @@ function SendTab() {
               Every recipient gets a row in the delivery history, including{' '}
               <span className="font-medium">SKIPPED</span> for users with no registered device.
             </li>
+            <li>
+              <span className="font-medium text-ink-800">Batched audiences</span> (all callers,
+              email/phone callers registered X days ago) record each batch with its exact send
+              time. Use the returned campaign key for the next batch.
+            </li>
           </ul>
         </Card>
 
         {result && (
           <Card title="Send result">
+            {result.campaignKey != null && (
+              <div className="mb-3 space-y-1 text-xs text-ink-600">
+                <p>
+                  Batch sent at{' '}
+                  <span className="font-medium text-ink-800">
+                    {fmtDateTime(result.sentAt) || 'just now'}
+                  </span>
+                </p>
+                <p>
+                  Targeted {result.targeted ?? 0}
+                  {result.poolSize != null ? ` of ${result.poolSize} in pool` : ''}
+                  {result.skippedAlreadySent
+                    ? ` · skipped ${result.skippedAlreadySent} already notified`
+                    : ''}
+                  {result.remaining != null ? ` · ${result.remaining} remaining` : ''}
+                </p>
+                <p className="font-mono text-[11px] text-ink-500">
+                  campaignKey: {result.campaignKey}
+                </p>
+              </div>
+            )}
             <JsonBlock value={result} maxHeight="16rem" />
           </Card>
         )}
@@ -560,12 +678,38 @@ function HistoryTab() {
     {
       key: 'recipient',
       header: 'Recipient',
-      render: (row) =>
-        row.isBroadcast ? (
-          <Badge tone="info">Broadcast</Badge>
-        ) : (
-          <span className="text-xs text-ink-600">{row.user?.name || shortId(row.userId)}</span>
-        ),
+      render: (row) => {
+        if (!row.isBroadcast) {
+          return (
+            <span className="text-xs text-ink-600">{row.user?.name || shortId(row.userId)}</span>
+          );
+        }
+        const d = row.data || {};
+        const isBatch = Boolean(d.campaignKey);
+        return (
+          <div className="min-w-0">
+            <Badge tone="info">Broadcast</Badge>
+            {isBatch ? (
+              <div className="mt-0.5 space-y-0.5 text-[11px] text-ink-500">
+                <p className="truncate" title={d.campaignKey}>
+                  {d.audience || 'campaign'}
+                  {d.days != null ? ` · ${d.days}d` : ''}
+                  {d.batchSize != null ? ` · batch ${d.batchSize}` : ''}
+                </p>
+                <p>
+                  sent {d.recipients ?? row.deviceCount ?? '—'}
+                  {d.skippedAlreadySent ? ` · skipped ${d.skippedAlreadySent}` : ''}
+                  {d.remaining != null ? ` · rem ${d.remaining}` : ''}
+                  {d.poolSize != null ? ` · pool ${d.poolSize}` : ''}
+                </p>
+                <p className="font-medium text-ink-600" title={row.sentAt || row.createdAt}>
+                  {fmtDateTime(row.sentAt || row.createdAt) || '—'}
+                </p>
+              </div>
+            ) : null}
+          </div>
+        );
+      },
     },
     {
       key: 'templateKey',
@@ -581,9 +725,9 @@ function HistoryTab() {
       key: 'failureReason',
       header: 'Failure',
       render: (row) =>
-        row.failureReason ? (
-          <span className="text-xs text-red-600" title={row.failureReason}>
-            {row.failureReason.slice(0, 40)}
+        row.failureReason || row.error ? (
+          <span className="text-xs text-red-600" title={row.failureReason || row.error}>
+            {(row.failureReason || row.error).slice(0, 40)}
           </span>
         ) : (
           <span className="text-ink-400">—</span>
@@ -593,7 +737,9 @@ function HistoryTab() {
       key: 'createdAt',
       header: 'Sent',
       render: (row) => (
-        <span className="text-xs text-ink-600">{fmtDateTime(row.sentAt || row.createdAt)}</span>
+        <span className="whitespace-nowrap text-xs text-ink-600" title={row.sentAt || row.createdAt}>
+          {fmtDateTime(row.sentAt || row.createdAt)}
+        </span>
       ),
     },
   ];
