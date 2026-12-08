@@ -251,6 +251,18 @@ export function UsersPage({ variant = 'all' }) {
       },
     },
     {
+      key: 'device',
+      header: 'Device / App',
+      render: (row) => (
+        <div className="min-w-0 text-xs text-ink-600">
+          <p className="truncate">{row.lastDeviceModel || '—'}</p>
+          <p className="truncate font-mono text-[11px] text-ink-500">
+            {row.lastAppVersion || '—'}
+          </p>
+        </div>
+      ),
+    },
+    {
       key: 'createdAt',
       header: 'Registered',
       render: (row) => (

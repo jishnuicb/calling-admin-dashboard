@@ -954,6 +954,11 @@ function AppSettingsCard({ writable }) {
     setMaintenanceEndAt(data.maintenance?.endAtLocal || '');
   }, [data]);
 
+  const { data: historyData } = useQuery({
+    queryKey: qk.appVersionHistory({}),
+    queryFn: () => appSettingsApi.versionHistory(),
+  });
+
   const mutation = useApiMutation({
     mutationFn: () =>
       appSettingsApi.update({
@@ -975,7 +980,7 @@ function AppSettingsCard({ writable }) {
         maintenanceEndAt: maintenanceEndAt.trim(),
       }),
     successMessage: 'App settings saved',
-    invalidate: [qk.appSettings, qk.config],
+    invalidate: [qk.appSettings, qk.config, ['config', 'app-settings', 'version-history']],
   });
 
   if (isLoading) return <LoadingBlock label="Loading app settings…" />;
@@ -1072,7 +1077,37 @@ function AppSettingsCard({ writable }) {
             {data.version?.label && data.version.label !== label ? (
               <span className="text-ink-400"> (saved as {data.version.label})</span>
             ) : null}
+            . Saving with release type <span className="font-medium">MAJOR</span> marks that
+            version as a force-update for clients still on older builds.
           </p>
+          {(historyData?.android || []).length > 0 && (
+            <div className="mt-3 overflow-hidden rounded-lg border border-ink-200">
+              <table className="min-w-full text-left text-xs">
+                <thead className="bg-ink-50 text-ink-600">
+                  <tr>
+                    <th className="px-3 py-2">Android history</th>
+                    <th className="px-3 py-2">Type</th>
+                    <th className="px-3 py-2">Force</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-ink-100 bg-white">
+                  {historyData.android.slice(0, 8).map((row) => (
+                    <tr key={row.id}>
+                      <td className="px-3 py-1.5 font-mono text-ink-800">{row.label}</td>
+                      <td className="px-3 py-1.5 text-ink-600">{row.releaseType}</td>
+                      <td className="px-3 py-1.5">
+                        {row.isMajorUpdate ? (
+                          <Badge tone="warning">shouldUpdate</Badge>
+                        ) : (
+                          <span className="text-ink-400">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
 
         <div>
@@ -1131,7 +1166,36 @@ function AppSettingsCard({ writable }) {
             {data.iosVersion?.label && data.iosVersion.label !== iosLabel ? (
               <span className="text-ink-400"> (saved as {data.iosVersion.label})</span>
             ) : null}
+            . iOS history is stored separately from Android.
           </p>
+          {(historyData?.ios || []).length > 0 && (
+            <div className="mt-3 overflow-hidden rounded-lg border border-ink-200">
+              <table className="min-w-full text-left text-xs">
+                <thead className="bg-ink-50 text-ink-600">
+                  <tr>
+                    <th className="px-3 py-2">iOS history</th>
+                    <th className="px-3 py-2">Type</th>
+                    <th className="px-3 py-2">Force</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-ink-100 bg-white">
+                  {historyData.ios.slice(0, 8).map((row) => (
+                    <tr key={row.id}>
+                      <td className="px-3 py-1.5 font-mono text-ink-800">{row.label}</td>
+                      <td className="px-3 py-1.5 text-ink-600">{row.releaseType}</td>
+                      <td className="px-3 py-1.5">
+                        {row.isMajorUpdate ? (
+                          <Badge tone="warning">shouldUpdate</Badge>
+                        ) : (
+                          <span className="text-ink-400">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
 
         <div>

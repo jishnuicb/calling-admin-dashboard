@@ -144,6 +144,7 @@ export const qk = {
 
   config: ['config'],
   appSettings: ['config', 'app-settings'],
+  appVersionHistory: (params) => ['config', 'app-settings', 'version-history', params],
   ipBlocks: (params) => ['security', 'ip-blocks', params],
 
   legalList: ['legal', 'list'],

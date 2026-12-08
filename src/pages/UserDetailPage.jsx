@@ -860,6 +860,15 @@ export function UserDetailPage() {
                   </span>
                 ),
               },
+              {
+                label: 'Device model',
+                value: user.lastDeviceModel || '—',
+              },
+              {
+                label: 'App version',
+                value: user.lastAppVersion || '—',
+                mono: Boolean(user.lastAppVersion),
+              },
               user.blockedAt && { label: 'Blocked at', value: fmtDateTime(user.blockedAt) },
               user.blockedReason && {
                 label: 'Blocked reason',

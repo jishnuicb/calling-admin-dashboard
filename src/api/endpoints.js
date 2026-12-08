@@ -557,6 +557,7 @@ export const configApi = {
 export const appSettingsApi = {
   get: () => get('/admin/app-settings'),
   update: (body) => put('/admin/app-settings', body),
+  versionHistory: (params) => get('/admin/app-settings/version-history', params),
 };
 
 // --- Legal documents (privacy / terms) --------------------------------------

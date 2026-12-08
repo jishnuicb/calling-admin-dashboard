@@ -581,7 +581,10 @@ export function ListenerCallingTimePage() {
             <div className="inline-flex rounded-lg border border-ink-200 bg-ink-50 p-0.5">
               <button
                 type="button"
-                onClick={() => setViewMode('daily')}
+                onClick={() => {
+                  setViewMode('daily');
+                  table.setPage(1);
+                }}
                 className={[
                   'rounded-md px-3 py-1.5 text-xs font-semibold transition',
                   viewMode === 'daily'
@@ -593,7 +596,10 @@ export function ListenerCallingTimePage() {
               </button>
               <button
                 type="button"
-                onClick={() => setViewMode('weekly')}
+                onClick={() => {
+                  setViewMode('weekly');
+                  table.setPage(1);
+                }}
                 className={[
                   'rounded-md px-3 py-1.5 text-xs font-semibold transition',
                   viewMode === 'weekly'
