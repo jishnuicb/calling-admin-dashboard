@@ -293,7 +293,7 @@ function PackageFormModal({ open, onClose, pkg, platform, market, catalogTitle }
             </Field>
             <Field
               label="Festival code"
-              hint="Unique per package."
+              hint="Same code can be reused on other packages for the same festival."
               error={fieldErrors.festivalCode}
             >
               <Input
