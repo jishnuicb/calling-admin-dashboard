@@ -32,6 +32,9 @@ export const usersApi = {
   list: (params) => get('/admin/users', params),
   get: (id) => get(`/admin/users/${id}`),
   onlineCallers: () => get('/admin/users/online-callers'),
+  callerCallingTimeDaily: (params) => get('/admin/users/caller-calling-time/daily', params),
+  callerCallingTimeWeekly: (params) => get('/admin/users/caller-calling-time/weekly', params),
+  callerCallingTimeWeeklyOptions: () => get('/admin/users/caller-calling-time/weekly-options'),
   updateName: (id, body) => patch(`/admin/users/${id}/name`, body),
   updateGender: (id, body) => patch(`/admin/users/${id}/gender`, body),
   setBlocked: (id, body) => post(`/admin/users/${id}/block`, body),
@@ -503,6 +506,9 @@ export const manualWeeklyPayoutsApi = {
   markUnpaid: (listenerUserId, body) =>
     post(`/admin/manual-weekly-payouts/listeners/${listenerUserId}/mark-unpaid`, body),
   bulkMarkPaid: (body) => post('/admin/manual-weekly-payouts/bulk-mark-paid', body),
+  rollForward: (listenerUserId, body) =>
+    post(`/admin/manual-weekly-payouts/listeners/${listenerUserId}/roll-forward`, body),
+  bulkRollForward: (body) => post('/admin/manual-weekly-payouts/bulk-roll-forward', body),
   export: (body) =>
     downloadBlobPost(
       '/admin/manual-weekly-payouts/export',

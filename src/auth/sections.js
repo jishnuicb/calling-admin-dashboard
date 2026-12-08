@@ -25,6 +25,8 @@ export const SECTION_HOME_CANDIDATES = [
   { path: '/active-listeners', section: S.PEOPLE, permission: P.LISTENERS_READ },
   { path: '/fake-listeners', section: S.PEOPLE, permission: P.LISTENERS_READ },
   { path: '/listener-calling-time', section: S.PEOPLE, permission: P.LISTENERS_READ },
+  { path: '/caller-calling-time-daily', section: S.PEOPLE, permission: P.USERS_READ },
+  { path: '/caller-calling-time-weekly', section: S.PEOPLE, permission: P.USERS_READ },
   { path: '/listener-shifts', section: S.PEOPLE, permission: P.LISTENERS_READ },
   { path: '/missed-call-auto-offline', section: S.PEOPLE, permission: P.LISTENERS_READ },
   { path: '/listener-groups', section: S.PEOPLE, permission: P.LISTENERS_READ },

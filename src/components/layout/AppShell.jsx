@@ -82,6 +82,18 @@ const NAV_SECTIONS = [
       { to: '/active-listeners', label: 'Active listeners', icon: UserCheck, permission: P.LISTENERS_READ },
       { to: '/fake-listeners', label: 'Fake listeners', icon: ClipboardList, permission: P.LISTENERS_READ },
       { to: '/listener-calling-time', label: 'Listener calling time', icon: Clock, permission: P.LISTENERS_READ },
+      {
+        to: '/caller-calling-time-daily',
+        label: 'Caller calling time (daily)',
+        icon: PhoneCall,
+        permission: P.USERS_READ,
+      },
+      {
+        to: '/caller-calling-time-weekly',
+        label: 'Caller calling time (weekly)',
+        icon: CalendarClock,
+        permission: P.USERS_READ,
+      },
       { to: '/listener-shifts', label: 'Listener shifts', icon: CalendarClock, permission: P.LISTENERS_READ },
       {
         to: '/missed-call-auto-offline',

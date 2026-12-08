@@ -446,7 +446,15 @@ function WeekDetailModal({ listenerUserId, weekStart, onClose }) {
 }
 
 function isSettleableRow(row) {
-  return row?.status !== 'PAID' && Number(row?.totalAmountPaise || 0) > 0;
+  const bank =
+    row?.weeklyBankPayableAmountPaise != null
+      ? Number(row.weeklyBankPayableAmountPaise)
+      : Number(row?.totalAmountPaise || 0);
+  return row?.status !== 'PAID' && bank > 0;
+}
+
+function isRollableRow(row) {
+  return isSettleableRow(row);
 }
 
 function BulkSettleModal({ open, onClose, weekStart, listenerUserIds, onDone }) {
@@ -533,6 +541,7 @@ function WeekSheetTab() {
   const [selected, setSelected] = useState(() => new Set());
   const [bulkOpen, setBulkOpen] = useState(false);
   const [unsettlingId, setUnsettlingId] = useState(null);
+  const [rollingId, setRollingId] = useState(null);
 
   const unsettle = useApiMutation({
     mutationFn: ({ listenerUserId, weekStart: ws }) =>
@@ -541,6 +550,24 @@ function WeekSheetTab() {
     invalidate: [['manual-weekly-payouts'], ['earnings']],
     onSuccess: () => setUnsettlingId(null),
     onError: () => setUnsettlingId(null),
+  });
+
+  const rollOne = useApiMutation({
+    mutationFn: ({ listenerUserId, weekStart: ws }) =>
+      manualWeeklyPayoutsApi.rollForward(listenerUserId, { weekStart: ws }),
+    successMessage: (data) =>
+      `Pushed ₹${Number(data?.rolledAmountRupees || 0).toFixed(2)} to ${data?.toWeekStartDate || 'next week'}`,
+    invalidate: [['manual-weekly-payouts'], ['earnings']],
+    onSuccess: () => setRollingId(null),
+    onError: () => setRollingId(null),
+  });
+
+  const bulkRoll = useApiMutation({
+    mutationFn: ({ weekStart: ws, maxAmountRupees }) =>
+      manualWeeklyPayoutsApi.bulkRollForward({ weekStart: ws, maxAmountRupees }),
+    successMessage: (data) =>
+      `Rolled ${data?.succeeded || 0} of ${data?.requested || 0} (≤ ₹${data?.maxAmountRupees})`,
+    invalidate: [['manual-weekly-payouts'], ['earnings']],
   });
 
   const weeksQuery = useQuery({
@@ -746,13 +773,26 @@ function WeekSheetTab() {
       header: 'Weekly bank',
       align: 'right',
       render: (row) => (
-        <span className="font-semibold text-ink-800">
-          {fmtPaise(
-            row.weeklyBankPayableAmountPaise != null
-              ? row.weeklyBankPayableAmountPaise
-              : row.totalAmountPaise,
+        <div className="text-right">
+          <span className="font-semibold text-ink-800">
+            {fmtPaise(
+              row.weeklyBankPayableAmountPaise != null
+                ? row.weeklyBankPayableAmountPaise
+                : row.totalAmountPaise,
+            )}
+          </span>
+          {(row.carriedInPaise > 0 || row.rolledOutPaise > 0) && (
+            <p className="text-[11px] text-ink-500">
+              {row.carriedInPaise > 0 ? `+carry ${fmtPaise(row.carriedInPaise)}` : ''}
+              {row.carriedInPaise > 0 && row.rolledOutPaise > 0 ? ' · ' : ''}
+              {row.rolledOutPaise > 0
+                ? `rolled ${fmtPaise(row.rolledOutPaise)}${
+                    row.rolledToWeekStartDate ? ` → ${row.rolledToWeekStartDate}` : ''
+                  }`
+                : ''}
+            </p>
           )}
-        </span>
+        </div>
       ),
     },
     {
@@ -774,6 +814,37 @@ function WeekSheetTab() {
           >
             {canWrite && row.status !== 'PAID' ? 'Settle' : 'View'}
           </Button>
+          {canWrite && isRollableRow(row) && (
+            <Button
+              size="sm"
+              variant="secondary"
+              loading={rollingId === row.listenerUserId && rollOne.isPending}
+              disabled={rollOne.isPending || bulkRoll.isPending}
+              onClick={() => {
+                const label =
+                  row.listener?.displayName || row.listener?.name || shortId(row.listenerUserId);
+                const amt = fmtPaise(
+                  row.weeklyBankPayableAmountPaise != null
+                    ? row.weeklyBankPayableAmountPaise
+                    : row.totalAmountPaise,
+                );
+                if (
+                  !window.confirm(
+                    `Push ${amt} for ${label} to next week? Earnings stay pending until that week is settled.`,
+                  )
+                ) {
+                  return;
+                }
+                setRollingId(row.listenerUserId);
+                rollOne.mutate({
+                  listenerUserId: row.listenerUserId,
+                  weekStart: row.weekStartDate,
+                });
+              }}
+            >
+              Push next week
+            </Button>
+          )}
           {canWrite && row.status === 'PAID' && (
             <Button
               size="sm"
@@ -854,6 +925,46 @@ function WeekSheetTab() {
                 disabled={!weekStart || selectedIds.length === 0}
               >
                 Bulk settle{selectedIds.length ? ` (${selectedIds.length})` : ''}
+              </Button>
+            )}
+            {canWrite && (
+              <Button
+                type="button"
+                variant="secondary"
+                loading={bulkRoll.isPending && bulkRoll.variables?.maxAmountRupees === 500}
+                disabled={!weekStart || bulkRoll.isPending}
+                onClick={() => {
+                  if (
+                    !window.confirm(
+                      `Push all unpaid weekly-bank amounts ≤ ₹500 for week ${weekStart} to next week?`,
+                    )
+                  ) {
+                    return;
+                  }
+                  bulkRoll.mutate({ weekStart, maxAmountRupees: 500 });
+                }}
+              >
+                Push ≤ ₹500 → next week
+              </Button>
+            )}
+            {canWrite && (
+              <Button
+                type="button"
+                variant="secondary"
+                loading={bulkRoll.isPending && bulkRoll.variables?.maxAmountRupees === 1000}
+                disabled={!weekStart || bulkRoll.isPending}
+                onClick={() => {
+                  if (
+                    !window.confirm(
+                      `Push all unpaid weekly-bank amounts ≤ ₹1000 for week ${weekStart} to next week?`,
+                    )
+                  ) {
+                    return;
+                  }
+                  bulkRoll.mutate({ weekStart, maxAmountRupees: 1000 });
+                }}
+              >
+                Push ≤ ₹1000 → next week
               </Button>
             )}
             <Button

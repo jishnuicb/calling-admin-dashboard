@@ -13,6 +13,8 @@ import { OnlineCallersPage } from './pages/OnlineCallersPage';
 import { ListenersPage, ActiveListenersPage } from './pages/ListenersPage';
 import { ListenerDetailPage } from './pages/ListenerDetailPage';
 import { ListenerCallingTimePage } from './pages/ListenerCallingTimePage';
+import { CallerCallingTimeDailyPage } from './pages/CallerCallingTimeDailyPage';
+import { CallerCallingTimeWeeklyPage } from './pages/CallerCallingTimeWeeklyPage';
 import { ListenerShiftsPage } from './pages/ListenerShiftsPage';
 import { MissedCallAutoOfflinePage } from './pages/MissedCallAutoOfflinePage';
 import { ListenerGroupsPage } from './pages/ListenerGroupsPage';
@@ -151,6 +153,14 @@ export function App() {
         <Route
           path="listener-calling-time"
           element={guard(S.PEOPLE, P.LISTENERS_READ, <ListenerCallingTimePage />)}
+        />
+        <Route
+          path="caller-calling-time-daily"
+          element={guard(S.PEOPLE, P.USERS_READ, <CallerCallingTimeDailyPage />)}
+        />
+        <Route
+          path="caller-calling-time-weekly"
+          element={guard(S.PEOPLE, P.USERS_READ, <CallerCallingTimeWeeklyPage />)}
         />
         <Route
           path="listener-shifts"

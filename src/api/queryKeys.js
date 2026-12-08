@@ -45,6 +45,9 @@ export const qk = {
   walletHistory: (userId, params) => ['wallet', userId, 'history', params],
 
   onlineCallers: ['users', 'onlineCallers'],
+  callerCallingTimeDaily: (params) => ['users', 'caller-calling-time', 'daily', params],
+  callerCallingTimeWeekly: (params) => ['users', 'caller-calling-time', 'weekly', params],
+  callerCallingTimeWeeklyOptions: ['users', 'caller-calling-time', 'weekly-options'],
 
   payments: (params) => ['payments', 'list', params],
   payment: (id) => ['payments', 'detail', id],
