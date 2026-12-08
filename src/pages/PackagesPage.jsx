@@ -76,6 +76,10 @@ function PackageFormModal({ open, onClose, pkg, platform, market, catalogTitle }
             pkg.displayDiscount == null || pkg.displayDiscount === ''
               ? ''
               : String(pkg.displayDiscount),
+          festivalExtraTokens: pkg.festivalExtraTokens ?? 0,
+          festivalCode: pkg.festivalCode || '',
+          festivalStartDate: pkg.festivalStartDate || '',
+          festivalEndDate: pkg.festivalEndDate || '',
           currency: pkg.currency || 'INR',
           storeProductId: pkg.storeProductId || '',
           active: pkg.active ?? true,
@@ -89,6 +93,10 @@ function PackageFormModal({ open, onClose, pkg, platform, market, catalogTitle }
           originalPrice: '',
           discountPercent: 0,
           displayDiscount: '',
+          festivalExtraTokens: 0,
+          festivalCode: '',
+          festivalStartDate: '',
+          festivalEndDate: '',
           currency: 'INR',
           storeProductId: '',
           active: true,
@@ -118,6 +126,10 @@ function PackageFormModal({ open, onClose, pkg, platform, market, catalogTitle }
         form.displayDiscount === '' || form.displayDiscount == null
           ? null
           : Number(form.displayDiscount),
+      festivalExtraTokens: Math.max(0, Number(form.festivalExtraTokens) || 0),
+      festivalCode: form.festivalCode.trim() || null,
+      festivalStartDate: form.festivalStartDate.trim() || null,
+      festivalEndDate: form.festivalEndDate.trim() || null,
       market,
       platform,
       active: form.active,
@@ -264,6 +276,60 @@ function PackageFormModal({ open, onClose, pkg, platform, market, catalogTitle }
           />
         </Field>
 
+        <div className="rounded-lg border border-ink-100 p-3.5 space-y-3">
+          <p className="text-xs font-medium text-ink-800">Festival extra tokens</p>
+          <p className="text-[11px] text-ink-500">
+            Optional. Active from start date 12:00 AM IST through end date 11:59 PM IST. The app
+            sees <span className="font-mono">festivalActive</span> true only inside that window.
+          </p>
+          <div className="grid grid-cols-2 gap-4">
+            <Field label="Extra tokens" error={fieldErrors.festivalExtraTokens}>
+              <Input
+                type="number"
+                min="0"
+                value={form.festivalExtraTokens}
+                onChange={(e) => setForm({ ...form, festivalExtraTokens: e.target.value })}
+              />
+            </Field>
+            <Field
+              label="Festival code"
+              hint="Unique per package."
+              error={fieldErrors.festivalCode}
+            >
+              <Input
+                value={form.festivalCode}
+                onChange={(e) => setForm({ ...form, festivalCode: e.target.value })}
+                placeholder="DIWALI_STARTER"
+                className="font-mono text-xs"
+              />
+            </Field>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <Field
+              label="Start date (IST)"
+              hint="From 12:00 AM IST."
+              error={fieldErrors.festivalStartDate}
+            >
+              <Input
+                type="date"
+                value={form.festivalStartDate}
+                onChange={(e) => setForm({ ...form, festivalStartDate: e.target.value })}
+              />
+            </Field>
+            <Field
+              label="End date (IST)"
+              hint="Through 11:59 PM IST."
+              error={fieldErrors.festivalEndDate}
+            >
+              <Input
+                type="date"
+                value={form.festivalEndDate}
+                onChange={(e) => setForm({ ...form, festivalEndDate: e.target.value })}
+              />
+            </Field>
+          </div>
+        </div>
+
         {totalTokens > 0 && Number(form.price) > 0 && (
           <div className="rounded-lg bg-ink-50 px-3.5 py-2.5 text-xs text-ink-600">
             {fmtTokens(totalTokens)} tokens for {fmtMoney(Number(form.price), form.currency)}
@@ -397,6 +463,28 @@ export function PackagesPage({ platform, market, title, description }) {
           <span className="font-medium tabular text-emerald-700">+{fmtTokens(n)}</span>
         ) : (
           <span className="text-ink-400">—</span>
+        );
+      },
+    },
+    {
+      key: 'festivalExtraTokens',
+      header: 'Festival',
+      render: (row) => {
+        const n = Number(row.festivalExtraTokens) || 0;
+        if (n <= 0) return <span className="text-ink-400">—</span>;
+        return (
+          <div className="min-w-0">
+            <p className="font-medium tabular text-ink-800">+{fmtTokens(n)}</p>
+            <p className="truncate text-[11px] text-ink-500" title={row.festivalCode || ''}>
+              {row.festivalCode || 'no code'}
+              {row.festivalStartDate && row.festivalEndDate
+                ? ` · ${row.festivalStartDate} → ${row.festivalEndDate}`
+                : ''}
+            </p>
+            <Badge tone={row.festivalActive ? 'success' : 'neutral'}>
+              {row.festivalActive ? 'Active now' : 'Inactive'}
+            </Badge>
+          </div>
         );
       },
     },
