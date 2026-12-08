@@ -46,6 +46,7 @@ export const SECTION_HOME_CANDIDATES = [
   { path: '/packages/ios-international', section: S.MONEY, permission: P.PACKAGES_WRITE },
   { path: '/wallets', section: S.MONEY, permission: P.WALLET_READ },
   { path: '/earnings', section: S.MONEY, permission: P.EARNINGS_READ },
+  { path: '/top-earners', section: S.MONEY, permission: P.EARNINGS_READ },
   { path: '/payouts', section: S.MONEY, permission: P.PAYOUTS_READ },
   { path: '/weekly-bank-payouts', section: S.MONEY, permission: P.PAYOUTS_READ },
   { path: '/daily-payouts', section: S.MONEY, permission: P.PAYOUTS_READ },

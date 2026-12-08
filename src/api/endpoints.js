@@ -100,6 +100,7 @@ export const listenersApi = {
   getListenerOnlineTime: (id, params) => get(`/admin/listeners/${id}/online-time`, params),
   getCallingTime: (params) => get('/admin/listeners/calling-time', params),
   getListenerCallingTime: (id, params) => get(`/admin/listeners/${id}/calling-time`, params),
+  topEarners: () => get('/admin/listeners/top-earners'),
   listShifts: (params) => get('/admin/listeners/shifts', params),
   exportShiftsCsv: (params) =>
     downloadCsv('/admin/listeners/shifts/export', params, 'listener-shifts.csv'),

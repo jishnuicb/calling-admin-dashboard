@@ -161,6 +161,12 @@ const NAV_SECTIONS = [
         denyForSubadmin: true,
       },
       { to: '/earnings', label: 'Listener earnings', icon: IndianRupee, permission: P.EARNINGS_READ },
+      {
+        to: '/top-earners',
+        label: 'Top earners',
+        icon: IndianRupee,
+        permission: P.EARNINGS_READ,
+      },
       { to: '/payouts', label: 'Listener payouts', icon: Banknote, permission: P.PAYOUTS_READ },
       {
         to: '/weekly-bank-payouts',

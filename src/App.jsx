@@ -33,6 +33,7 @@ import { AdminRazorpayQrPage } from './pages/AdminRazorpayQrPage';
 import { PackagesPage, PACKAGE_MENUS } from './pages/PackagesPage';
 import { WalletsPage } from './pages/WalletsPage';
 import { EarningsPage } from './pages/EarningsPage';
+import { TopEarnersPage } from './pages/TopEarnersPage';
 import { PayoutsPage } from './pages/PayoutsPage';
 import { CallsPage } from './pages/CallsPage';
 import { CallDetailPage } from './pages/CallDetailPage';
@@ -229,6 +230,7 @@ export function App() {
         <Route path="wallets" element={guard(S.MONEY, P.WALLET_READ, <WalletsPage />)} />
         <Route path="wallets/:userId" element={guard(S.MONEY, P.WALLET_READ, <WalletsPage />)} />
         <Route path="earnings" element={guard(S.MONEY, P.EARNINGS_READ, <EarningsPage />)} />
+        <Route path="top-earners" element={guard(S.MONEY, P.EARNINGS_READ, <TopEarnersPage />)} />
         <Route path="payouts" element={guard(S.MONEY, P.PAYOUTS_READ, <PayoutsPage />)} />
         <Route
           path="weekly-bank-payouts"

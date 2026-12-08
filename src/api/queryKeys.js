@@ -18,6 +18,7 @@ export const qk = {
   listenerOnlineTimeDetail: (id, params) => ['listeners', 'online-time', 'detail', id, params],
   listenerCallingTime: (params) => ['listeners', 'calling-time', params],
   listenerCallingTimeDetail: (id, params) => ['listeners', 'calling-time', 'detail', id, params],
+  topEarners: ['listeners', 'top-earners'],
   listenerShifts: (params) => ['listeners', 'shifts', params],
   listenerShift: (id) => ['listeners', 'shifts', 'detail', id],
   missedCallAutoOffline: (params) => ['listeners', 'missed-call-auto-offline', params],
