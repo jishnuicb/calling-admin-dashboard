@@ -432,6 +432,65 @@ export function CallDetailPage() {
         )}
 
         <Card
+          title="Caller rating"
+          description={
+            call.rating
+              ? 'Caller rated this listener after the call.'
+              : 'No rating submitted for this call yet.'
+          }
+          className="lg:col-span-3"
+        >
+          {!call.rating ? (
+            <p className="text-sm text-ink-500">—</p>
+          ) : (
+            <DescList
+              items={[
+                {
+                  label: 'Stars',
+                  value: (
+                    <span className="font-semibold tabular text-ink-900">
+                      {call.rating.stars} / 5
+                    </span>
+                  ),
+                },
+                {
+                  label: 'Tags',
+                  value:
+                    Array.isArray(call.rating.feedbackTags) && call.rating.feedbackTags.length
+                      ? (
+                          <div className="flex flex-wrap gap-1.5">
+                            {call.rating.feedbackTags.map((tag) => (
+                              <Badge key={tag} tone="neutral">
+                                {titleCase(String(tag).replace(/_/g, ' '))}
+                              </Badge>
+                            ))}
+                          </div>
+                        )
+                      : '—',
+                },
+                {
+                  label: 'Comment',
+                  value: call.rating.comment ? (
+                    <ClippedText
+                      text={call.rating.comment}
+                      className="text-sm text-ink-700"
+                      title="Rating comment"
+                    />
+                  ) : (
+                    '—'
+                  ),
+                  full: Boolean(call.rating.comment),
+                },
+                {
+                  label: 'Rated at',
+                  value: fmtDateTime(call.rating.createdAt),
+                },
+              ]}
+            />
+          )}
+        </Card>
+
+        <Card
           title="User reports"
           description={
             reports.length
