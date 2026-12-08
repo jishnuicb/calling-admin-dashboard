@@ -398,6 +398,15 @@ export const bonusesApi = {
   runWeekly: (body) => post('/admin/bonuses/weekly/run', body),
 };
 
+export const dailyHourBonusApi = {
+  settings: () => get('/admin/daily-hour-bonus/settings'),
+  updateSettings: (body) => put('/admin/daily-hour-bonus/settings', body),
+  run: (body) => post('/admin/daily-hour-bonus/run', body),
+  reportDaily: (params) => get('/admin/daily-hour-bonus/report/daily', params),
+  reportWeekly: (params) => get('/admin/daily-hour-bonus/report/weekly', params),
+  weeklyOptions: () => get('/admin/daily-hour-bonus/report/weekly-options'),
+};
+
 // --- Coupons (fixed-token redeem) -------------------------------------------
 
 export const couponsApi = {

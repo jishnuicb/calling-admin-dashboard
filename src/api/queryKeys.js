@@ -97,6 +97,10 @@ export const qk = {
   weeklyRuns: (params) => ['bonuses', 'weekly', params],
   weeklyAwards: (id, params) => ['bonuses', 'weekly', id, 'awards', params],
   weeklySettings: ['bonuses', 'weekly', 'settings'],
+  dailyHourBonusSettings: ['daily-hour-bonus', 'settings'],
+  dailyHourBonusDaily: (params) => ['daily-hour-bonus', 'daily', params],
+  dailyHourBonusWeekly: (params) => ['daily-hour-bonus', 'weekly', params],
+  dailyHourBonusWeeklyOptions: ['daily-hour-bonus', 'weekly-options'],
 
   coupons: (params) => ['coupons', 'list', params],
   coupon: (id) => ['coupons', 'detail', id],

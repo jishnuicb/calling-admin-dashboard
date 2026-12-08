@@ -46,6 +46,7 @@ import { ListenerBlocksPage } from './pages/ListenerBlocksPage';
 import { AccountDeletionPage } from './pages/AccountDeletionPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { BonusesPage } from './pages/BonusesPage';
+import { DailyHourBonusPage } from './pages/DailyHourBonusPage';
 import { CouponsPage } from './pages/CouponsPage';
 import { ReferralsPage } from './pages/ReferralsPage';
 import { ReferralBonusPage } from './pages/ReferralBonusPage';
@@ -238,6 +239,10 @@ export function App() {
           element={guard(S.MONEY, P.PAYOUTS_READ, <DailyPayoutsPage />)}
         />
         <Route path="bonuses" element={guard(S.MONEY, P.BONUSES_READ, <BonusesPage />)} />
+        <Route
+          path="daily-hour-bonus"
+          element={guard(S.MONEY, P.BONUSES_READ, <DailyHourBonusPage />)}
+        />
         <Route path="coupons" element={guard(S.MONEY, P.COUPONS_READ, <CouponsPage />)} />
         <Route path="referrals" element={guard(S.MONEY, P.REFERRALS_READ, <ReferralsPage />)} />
         <Route

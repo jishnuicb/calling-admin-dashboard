@@ -290,12 +290,17 @@ function currentWeekNumberForMonth(month) {
 }
 
 /** Modal showing detailed daily breakdown and granular session logs for one listener */
-function ListenerCallingTimeDetailModal({ listenerId, month, week, onClose }) {
-  const detailParams = { month, week };
+function ListenerCallingTimeDetailModal({ listenerId, mode, date, month, week, onClose }) {
+  const detailParams =
+    mode === 'daily'
+      ? { mode: 'daily', date }
+      : { month, week };
   const { data, isLoading, error } = useQuery({
     queryKey: qk.listenerCallingTimeDetail(listenerId, detailParams),
     queryFn: () => listenersApi.getListenerCallingTime(listenerId, detailParams),
-    enabled: Boolean(listenerId && month && week),
+    enabled:
+      Boolean(listenerId) &&
+      (mode === 'daily' ? Boolean(date) : Boolean(month && week)),
   });
 
   const listener = data?.listener;
@@ -308,7 +313,11 @@ function ListenerCallingTimeDetailModal({ listenerId, month, week, onClose }) {
       open
       onClose={onClose}
       title={listener ? `${listener.displayName || listener.name} — Calling Time` : 'Listener calling time'}
-      description="Daily breakdown and session logs for the selected Mon–Sun week."
+      description={
+        mode === 'daily'
+          ? 'Session logs for the selected IST day.'
+          : 'Daily breakdown and session logs for the selected Mon–Sun week.'
+      }
       size="xl"
       footer={
         <Button variant="secondary" onClick={onClose}>
@@ -348,7 +357,12 @@ function ListenerCallingTimeDetailModal({ listenerId, month, week, onClose }) {
                   {listener.busy && <Badge tone="warning">In Call</Badge>}
                 </div>
                 <p className="text-xs text-ink-500">{listener.fullMobile}</p>
-                {summary?.weekLabel && (
+                {mode === 'daily' && (summary?.date || date) && (
+                  <p className="mt-1 text-xs font-medium text-ink-600">
+                    Day (IST): {summary?.date || date}
+                  </p>
+                )}
+                {mode !== 'daily' && summary?.weekLabel && (
                   <p className="mt-1 text-xs font-medium text-ink-600">{summary.weekLabel}</p>
                 )}
               </div>
@@ -470,11 +484,14 @@ function ListenerCallingTimeDetailModal({ listenerId, month, week, onClose }) {
 }
 
 export function ListenerCallingTimePage() {
+  const todayIst = toIstDateKey(new Date());
   const initialMonth = toMonthValue();
+  const [viewMode, setViewMode] = useState('daily');
   const [selectedListenerId, setSelectedListenerId] = useState(null);
 
   const table = useTableState(
     {
+      date: todayIst,
       month: initialMonth,
       week: String(currentWeekNumberForMonth(initialMonth)),
       search: '',
@@ -500,16 +517,28 @@ export function ListenerCallingTimePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only re-clamp when month weeks change
   }, [table.filters.month, weeksForMonth]);
 
-  const queryParams = {
-    page: table.page,
-    limit: table.pageSize,
-    month: table.filters.month,
-    week: table.filters.week,
-    search: table.filters.search || undefined,
-    gender: table.filters.gender || undefined,
-    sortBy: table.filters.sortBy,
-    sortOrder: table.filters.sortOrder,
-  };
+  const queryParams =
+    viewMode === 'daily'
+      ? {
+          page: table.page,
+          limit: table.pageSize,
+          mode: 'daily',
+          date: table.filters.date || todayIst,
+          search: table.filters.search || undefined,
+          gender: table.filters.gender || undefined,
+          sortBy: table.filters.sortBy,
+          sortOrder: table.filters.sortOrder,
+        }
+      : {
+          page: table.page,
+          limit: table.pageSize,
+          month: table.filters.month,
+          week: table.filters.week,
+          search: table.filters.search || undefined,
+          gender: table.filters.gender || undefined,
+          sortBy: table.filters.sortBy,
+          sortOrder: table.filters.sortOrder,
+        };
 
   const { data, isLoading, error, refetch, isFetching } = useQuery({
     queryKey: qk.listenerCallingTime(queryParams),
@@ -522,12 +551,19 @@ export function ListenerCallingTimePage() {
   const weekOptions = summary?.weeksInMonth?.length ? summary.weeksInMonth : weeksForMonth;
   const selectedWeek = weekOptions.find((w) => String(w.week) === String(table.filters.week));
   const maxMonth = toMonthValue();
+  const periodLabel =
+    viewMode === 'daily'
+      ? summary?.date || table.filters.date || todayIst
+      : selectedWeek?.label ||
+        (summary?.weekStart && summary?.weekEnd
+          ? `${summary.weekStart} → ${summary.weekEnd}`
+          : '—');
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Listener calling time"
-        description="Week-wise online hours (Monday–Sunday). Pick a month, then a week. Past weeks stay in history."
+        description="Daily (IST day) or weekly (Mon–Sun) calling time. Existing weekly filters unchanged."
         actions={
           <Button variant="secondary" onClick={() => refetch()} loading={isFetching}>
             Refresh data
@@ -539,49 +575,99 @@ export function ListenerCallingTimePage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-500">
             <Calendar className="size-3.5" />
-            Week filter
+            {viewMode === 'daily' ? 'Day filter' : 'Week filter'}
           </div>
-          <div className="text-xs text-ink-500">
-            Selected:{' '}
-            <span className="font-semibold text-ink-800">
-              {selectedWeek?.label ||
-                (summary?.weekStart && summary?.weekEnd
-                  ? `${summary.weekStart} → ${summary.weekEnd}`
-                  : '—')}
-            </span>
+          <div className="flex items-center gap-2">
+            <div className="inline-flex rounded-lg border border-ink-200 bg-ink-50 p-0.5">
+              <button
+                type="button"
+                onClick={() => setViewMode('daily')}
+                className={[
+                  'rounded-md px-3 py-1.5 text-xs font-semibold transition',
+                  viewMode === 'daily'
+                    ? 'bg-white text-ink-900 shadow-sm'
+                    : 'text-ink-500 hover:text-ink-800',
+                ].join(' ')}
+              >
+                Daily
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('weekly')}
+                className={[
+                  'rounded-md px-3 py-1.5 text-xs font-semibold transition',
+                  viewMode === 'weekly'
+                    ? 'bg-white text-ink-900 shadow-sm'
+                    : 'text-ink-500 hover:text-ink-800',
+                ].join(' ')}
+              >
+                Weekly
+              </button>
+            </div>
           </div>
         </div>
 
+        <div className="text-xs text-ink-500">
+          Selected:{' '}
+          <span className="font-semibold text-ink-800">{periodLabel}</span>
+          {viewMode === 'daily' && <span className="ml-2 text-ink-400">(Asia/Kolkata)</span>}
+        </div>
+
         <div className="grid grid-cols-1 gap-3 border-t border-ink-100 pt-2 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-ink-600">Month</label>
-            <MonthYearPicker
-              value={table.filters.month}
-              maxValue={maxMonth}
-              onChange={(nextMonth) => {
-                if (!nextMonth) return;
-                const nextWeeks = listWeeksForMonthLocal(nextMonth);
-                const nextWeek =
-                  nextWeeks.find((w) => w.week === currentWeekNumberForMonth(nextMonth))?.week ||
-                  nextWeeks[nextWeeks.length - 1]?.week ||
-                  1;
-                table.setManyFilters({ month: nextMonth, week: String(nextWeek) });
-              }}
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-ink-600">Week (Mon–Sun)</label>
-            <Select
-              value={String(table.filters.week)}
-              onChange={(e) => table.setFilter('week', e.target.value)}
-            >
-              {weekOptions.map((w) => (
-                <option key={w.week} value={String(w.week)}>
-                  {w.label}
-                </option>
-              ))}
-            </Select>
-          </div>
+          {viewMode === 'daily' ? (
+            <>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-ink-600">Date (IST)</label>
+                <Input
+                  type="date"
+                  max={todayIst}
+                  value={table.filters.date}
+                  onChange={(e) => table.setFilter('date', e.target.value || todayIst)}
+                />
+              </div>
+              <div className="flex items-end">
+                <Button
+                  variant="secondary"
+                  className="w-full"
+                  onClick={() => table.setFilter('date', todayIst)}
+                >
+                  Today
+                </Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-ink-600">Month</label>
+                <MonthYearPicker
+                  value={table.filters.month}
+                  maxValue={maxMonth}
+                  onChange={(nextMonth) => {
+                    if (!nextMonth) return;
+                    const nextWeeks = listWeeksForMonthLocal(nextMonth);
+                    const nextWeek =
+                      nextWeeks.find((w) => w.week === currentWeekNumberForMonth(nextMonth))?.week ||
+                      nextWeeks[nextWeeks.length - 1]?.week ||
+                      1;
+                    table.setManyFilters({ month: nextMonth, week: String(nextWeek) });
+                  }}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-ink-600">Week (Mon–Sun)</label>
+                <Select
+                  value={String(table.filters.week)}
+                  onChange={(e) => table.setFilter('week', e.target.value)}
+                >
+                  {weekOptions.map((w) => (
+                    <option key={w.week} value={String(w.week)}>
+                      {w.label}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            </>
+          )}
           <div>
             <label className="mb-1 block text-xs font-medium text-ink-600">Search Listener</label>
             <Input
@@ -609,7 +695,7 @@ export function ListenerCallingTimePage() {
         <MetricCard
           label="Total platform calling time"
           value={summary ? summary.totalOnlineFormatted : '—'}
-          sub={`${summary ? summary.totalOnlineHms : '00:00:00'} this week`}
+          sub={`${summary ? summary.totalOnlineHms : '00:00:00'} ${viewMode === 'daily' ? 'this day' : 'this week'}`}
           icon={Clock}
           tone="brand"
         />
@@ -623,7 +709,7 @@ export function ListenerCallingTimePage() {
         <MetricCard
           label="Average per listener"
           value={summary ? summary.averageOnlineFormatted : '—'}
-          sub={`${summary ? summary.averageOnlineHours : 0} hrs avg this week`}
+          sub={`${summary ? summary.averageOnlineHours : 0} hrs avg ${viewMode === 'daily' ? 'this day' : 'this week'}`}
           icon={TrendingUp}
           tone="sky"
         />
@@ -644,7 +730,11 @@ export function ListenerCallingTimePage() {
           <EmptyState
             icon={Clock}
             title="No listener activity found"
-            description="No calling time records matched the selected week or filters."
+            description={
+              viewMode === 'daily'
+                ? 'No calling time records matched the selected day or filters.'
+                : 'No calling time records matched the selected week or filters.'
+            }
           />
         )}
 
@@ -759,6 +849,8 @@ export function ListenerCallingTimePage() {
       {selectedListenerId && (
         <ListenerCallingTimeDetailModal
           listenerId={selectedListenerId}
+          mode={viewMode}
+          date={table.filters.date || todayIst}
           month={table.filters.month}
           week={table.filters.week}
           onClose={() => setSelectedListenerId(null)}
