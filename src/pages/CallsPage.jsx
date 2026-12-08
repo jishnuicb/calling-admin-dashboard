@@ -78,6 +78,29 @@ export function CallsPage() {
     },
     { key: 'status', header: 'Status', render: (row) => <StatusBadge status={row.status} /> },
     {
+      key: 'rating',
+      header: 'Rating',
+      render: (row) => {
+        const rating = row.rating;
+        if (!rating) return <span className="text-ink-400">—</span>;
+        return (
+          <div className="min-w-0 max-w-[12rem]">
+            <p className="text-sm font-semibold tabular text-ink-900">{rating.stars}/5</p>
+            {rating.comment ? (
+              <div className="mt-0.5">
+                <ClippedText
+                  text={rating.comment}
+                  max={60}
+                  className="text-[11px] text-ink-500"
+                  title="Rating comment"
+                />
+              </div>
+            ) : null}
+          </div>
+        );
+      },
+    },
+    {
       key: 'duration',
       header: 'Duration',
       align: 'right',
