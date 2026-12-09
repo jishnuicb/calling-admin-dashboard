@@ -422,6 +422,11 @@ const CONFIG_META = {
     note: 'Granted to each qualifying caller when the run completes.',
     group: 'Bonuses',
   },
+  'bonus.preference.firstSelectionDeadlineAt': {
+    label: 'Bonus preference first-selection deadline',
+    note: 'ISO instant (usually Friday 09:00 IST). Until then approved listeners may pick WEEKLY/DAILY once. Empty = Friday 09:00 IST of the current ISO week. After deadline, cron/admin defaults unset → WEEKLY without overriding existing choices.',
+    group: 'Bonuses',
+  },
   'bonus.weekly.listener.enabled': {
     label: 'Listener weekly bonus enabled',
     note: 'Listener talk-time weekly bonus (separate from users).',

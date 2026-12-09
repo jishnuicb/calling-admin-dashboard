@@ -180,7 +180,7 @@ function AnnouncementFormModal({ open, onClose, row }) {
       open={open}
       onClose={onClose}
       title={editing ? 'Edit announcement' : 'Create announcement'}
-      description="Only one announcement can be enabled at a time. It appears on GET /app/settings while enabled and inside the start/end window."
+      description="Multiple announcements can be enabled at once. Each appears on GET /app/settings while enabled and inside its start/end window."
       size="lg"
       footer={
         <>
@@ -277,7 +277,7 @@ function AnnouncementFormModal({ open, onClose, row }) {
           <div>
             <p className="text-sm font-medium text-ink-800">Enabled</p>
             <p className="text-xs text-ink-500">
-              Enabling this turns off any other enabled announcement.
+              Shown in the app when enabled and the current time is inside the start/end window.
             </p>
           </div>
           <Toggle
@@ -404,7 +404,7 @@ export function AnnouncementsPage() {
     <>
       <PageHeader
         title="Announcements"
-        description="Info/alert boxes for the app. GET /app/settings returns at most one announcement that is enabled and inside its schedule."
+        description="Info/alert boxes for the app. GET /app/settings returns all announcements that are enabled and inside their schedule (plus legacy announcement for the first)."
         actions={
           writable ? (
             <Button onClick={() => setCreateOpen(true)}>

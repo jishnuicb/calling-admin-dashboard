@@ -99,6 +99,8 @@ export const qk = {
   weeklyRuns: (params) => ['bonuses', 'weekly', params],
   weeklyAwards: (id, params) => ['bonuses', 'weekly', id, 'awards', params],
   weeklySettings: ['bonuses', 'weekly', 'settings'],
+  bonusPreferenceStatus: ['bonuses', 'preference', 'status'],
+  bonusPreferenceDefaultRuns: (params) => ['bonuses', 'preference', 'default-runs', params],
   dailyHourBonusSettings: ['daily-hour-bonus', 'settings'],
   dailyHourBonusDaily: (params) => ['daily-hour-bonus', 'daily', params],
   dailyHourBonusWeekly: (params) => ['daily-hour-bonus', 'weekly', params],

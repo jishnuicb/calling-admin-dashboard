@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Clock, Gift, Play, Users } from 'lucide-react';
-import { dailyHourBonusApi } from '../api/endpoints';
+import { bonusesApi, dailyHourBonusApi } from '../api/endpoints';
 import { qk } from '../api/queryKeys';
 import { useApiMutation } from '../hooks/useApiMutation';
 import { useAuth } from '../auth/AuthContext';
@@ -592,6 +592,135 @@ function WeeklyReportPanel() {
   );
 }
 
+function PreferenceDefaultPanel() {
+  const { can } = useAuth();
+  const writable = can(P.BONUSES_WRITE);
+  const queryClient = useQueryClient();
+  const table = useTableState({}, { limit: 20 });
+
+  const statusQuery = useQuery({
+    queryKey: qk.bonusPreferenceStatus,
+    queryFn: () => bonusesApi.preferenceStatus(),
+  });
+
+  const runsQuery = useQuery({
+    queryKey: qk.bonusPreferenceDefaultRuns(table.params),
+    queryFn: () => bonusesApi.preferenceDefaultRuns(table.params),
+  });
+
+  const runMutation = useApiMutation({
+    mutationFn: (body) => bonusesApi.preferenceDefaultRun(body),
+    successMessage: (data) =>
+      data?.skipped
+        ? `Skipped: ${data.reason || 'before deadline'}`
+        : `Defaulted ${data?.defaultedToWeekly ?? 0} listeners to WEEKLY`,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['bonuses', 'preference'] });
+    },
+  });
+
+  if (statusQuery.isLoading) return <LoadingBlock label="Loading preference status…" />;
+  if (statusQuery.error) return <ErrorState error={statusQuery.error} />;
+
+  const status = statusQuery.data || {};
+  const runs = runsQuery.data?.data || [];
+  const meta = runsQuery.data?.meta || {};
+
+  return (
+    <div className="space-y-4">
+      <Card className="space-y-3 p-4">
+        <h3 className="font-semibold text-ink-900">WEEKLY vs DAILY preference</h3>
+        <p className="text-xs text-ink-500">
+          First selection open until the deadline (Friday 09:00 IST by default). Cron and this
+          manual run only fill unset preferences with WEEKLY — they never override a listener who
+          already chose.
+        </p>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Metric
+            label="First-selection window"
+            value={status.firstSelectionWindowOpen ? 'Open' : 'Closed'}
+          />
+          <Metric
+            label="Deadline (IST)"
+            value={status.firstSelectionDeadlineAt || '—'}
+            sub={status.timezone || 'Asia/Kolkata'}
+          />
+          <Metric label="Unset default" value={status.defaultUnsetTo || 'WEEKLY'} />
+        </div>
+        {writable && (
+          <div className="flex flex-wrap gap-2">
+            <Button
+              loading={runMutation.isPending}
+              onClick={() => runMutation.mutate({ dryRun: false })}
+            >
+              <Play className="size-4" />
+              Run default → WEEKLY
+            </Button>
+            <Button
+              variant="secondary"
+              loading={runMutation.isPending}
+              onClick={() => runMutation.mutate({ dryRun: true })}
+            >
+              Dry run
+            </Button>
+          </div>
+        )}
+        {runMutation.error && <ErrorState error={runMutation.error} compact />}
+        {runMutation.data && (
+          <pre className="overflow-auto rounded-lg bg-ink-50 p-3 text-xs text-ink-700">
+            {JSON.stringify(runMutation.data, null, 2)}
+          </pre>
+        )}
+      </Card>
+
+      <Card className="overflow-hidden">
+        <div className="border-b border-ink-100 px-4 py-3">
+          <h3 className="text-sm font-semibold text-ink-900">Automatic / manual run log</h3>
+        </div>
+        {runsQuery.isLoading ? (
+          <LoadingBlock label="Loading runs…" />
+        ) : runs.length === 0 ? (
+          <EmptyState title="No preference default runs yet" />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-ink-200 text-sm">
+              <thead className="bg-ink-50 text-xs font-semibold text-ink-600">
+                <tr>
+                  <th className="px-4 py-2.5 text-left">When</th>
+                  <th className="px-4 py-2.5 text-left">Triggered by</th>
+                  <th className="px-4 py-2.5 text-left">Defaulted</th>
+                  <th className="px-4 py-2.5 text-left">Already set</th>
+                  <th className="px-4 py-2.5 text-left">Dry run</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-ink-100 bg-white">
+                {runs.map((row) => (
+                  <tr key={row.id}>
+                    <td className="px-4 py-2 text-ink-700">
+                      {row.createdAt ? new Date(row.createdAt).toLocaleString() : '—'}
+                    </td>
+                    <td className="px-4 py-2 font-mono text-xs text-ink-800">{row.triggeredBy}</td>
+                    <td className="px-4 py-2 tabular">{row.defaultedToWeekly}</td>
+                    <td className="px-4 py-2 tabular">{row.skippedAlreadySet}</td>
+                    <td className="px-4 py-2">
+                      {row.dryRun ? <Badge tone="warning">Dry</Badge> : <Badge tone="success">Live</Badge>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <Pagination
+              meta={meta}
+              onPageChange={table.setPage}
+              onLimitChange={table.changeLimit}
+            />
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}
+
 export function DailyHourBonusPage() {
   const [tab, setTab] = useState('settings');
 
@@ -599,7 +728,7 @@ export function DailyHourBonusPage() {
     <div className="space-y-6">
       <PageHeader
         title="Daily hour bonus"
-        description="Configurable IST daily talk-time ladder for listeners. Interval N → N…24h; higher tier replaces lower same day."
+        description="Configurable IST daily talk-time ladder for listeners. Interval N → N…24h; higher tier replaces lower same day. Preference tab manages WEEKLY vs DAILY choice defaults."
       />
 
       <div className="flex flex-wrap gap-2">
@@ -607,6 +736,7 @@ export function DailyHourBonusPage() {
           { id: 'settings', label: 'Settings' },
           { id: 'daily', label: 'Daily report' },
           { id: 'weekly', label: 'Weekly report' },
+          { id: 'preference', label: 'Preference defaults' },
         ].map((t) => (
           <button
             key={t.id}
@@ -627,6 +757,7 @@ export function DailyHourBonusPage() {
       {tab === 'settings' && <SettingsPanel />}
       {tab === 'daily' && <DailyReportPanel />}
       {tab === 'weekly' && <WeeklyReportPanel />}
+      {tab === 'preference' && <PreferenceDefaultPanel />}
     </div>
   );
 }

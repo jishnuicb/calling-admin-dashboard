@@ -402,6 +402,11 @@ export const bonusesApi = {
   weeklySettings: () => get('/admin/bonuses/weekly/settings'),
   updateWeeklySettings: (body) => put('/admin/bonuses/weekly/settings', body),
   runWeekly: (body) => post('/admin/bonuses/weekly/run', body),
+  // Additive: WEEKLY vs DAILY preference default job + history.
+  preferenceStatus: () => get('/admin/bonuses/preference/status'),
+  preferenceDefaultRun: (body) => post('/admin/bonuses/preference/default-run', body),
+  preferenceDefaultRuns: (params) => get('/admin/bonuses/preference/default-runs', params),
+  preferenceChanges: (params) => get('/admin/bonuses/preference/changes', params),
 };
 
 export const dailyHourBonusApi = {
