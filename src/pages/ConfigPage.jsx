@@ -424,7 +424,7 @@ const CONFIG_META = {
   },
   'bonus.preference.firstSelectionDeadlineAt': {
     label: 'Bonus preference first-selection deadline',
-    note: 'ISO instant (usually Friday 09:00 IST). Until then approved listeners may pick WEEKLY/DAILY once. Empty = Friday 09:00 IST of the current ISO week. After deadline, cron/admin defaults unset → WEEKLY without overriding existing choices.',
+    note: 'ISO instant (usually Friday 09:00 IST). Until then approved listeners may pick WEEKLY/DAILY once (soft WEEKLY meanwhile). Empty = Friday 09:00 IST of the current ISO week. At deadline, cron/admin defaults then-unset → WEEKLY (never overrides existing choices). Listeners approved after the deadline must select their first preference — they are not auto-defaulted.',
     group: 'Bonuses',
   },
   'bonus.weekly.listener.enabled': {

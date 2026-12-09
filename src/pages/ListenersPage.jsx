@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { BadgeCheck, Download, Mic, Pencil, UserCheck } from 'lucide-react';
+import { BadgeCheck, Download, Mic, Pencil, Star, UserCheck } from 'lucide-react';
 import { languagesApi, listenersApi } from '../api/endpoints';
 import { qk } from '../api/queryKeys';
 import { AdminMaskedName } from '../components/AdminMaskedName';
@@ -384,6 +384,51 @@ export function ListenersPage({ variant = 'applications' }) {
           {row.isDiscoveryDecoy && <Badge tone="warning">Fake</Badge>}
         </div>
       ),
+    },
+    {
+      key: 'rating',
+      header: 'Rating',
+      render: (row) => {
+        const count = Number(row.ratingCount) || 0;
+        const sum = Number(row.ratingSum) || 0;
+        const avg = row.avgRating;
+        if (!count || avg == null) {
+          return <span className="text-xs text-ink-400">No ratings</span>;
+        }
+        return (
+          <div
+            className="min-w-[7rem]"
+            title={`avg = ratingSum / ratingCount → ${sum} / ${count} = ${avg}`}
+          >
+            <div className="flex items-center gap-1 text-sm font-medium text-ink-900">
+              <Star className="size-3.5 fill-amber-400 text-amber-400" />
+              <span className="tabular">{avg}</span>
+              <span className="text-xs font-normal text-ink-500">({count})</span>
+            </div>
+            <p className="mt-0.5 text-[10px] leading-snug text-ink-500">
+              {sum} ★ / {count} = {avg}
+            </p>
+          </div>
+        );
+      },
+    },
+    {
+      key: 'bonusPreference',
+      header: 'Bonus track',
+      render: (row) => {
+        const pref = row.bonusPreference;
+        if (!pref) {
+          return <span className="text-xs text-ink-400">Not set</span>;
+        }
+        return (
+          <div className="min-w-[5.5rem]">
+            <Badge tone={pref === 'DAILY' ? 'warning' : 'brand'}>{pref}</Badge>
+            {row.bonusPreferenceSource ? (
+              <p className="mt-0.5 text-[10px] text-ink-500">{row.bonusPreferenceSource}</p>
+            ) : null}
+          </div>
+        );
+      },
     },
     {
       key: 'adminChecks',

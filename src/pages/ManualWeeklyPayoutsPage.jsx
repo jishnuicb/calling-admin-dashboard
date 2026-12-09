@@ -294,6 +294,15 @@ function WeekDetailModal({ listenerUserId, weekStart, onClose }) {
               <p className="text-[11px] text-ink-500">{data.bonusCount} bonuses</p>
             </div>
             <div>
+              <p className="text-xs text-ink-500">Daily bonus</p>
+              <p className="font-medium">{fmtPaise(data.dailyHourBonusAmountPaise || 0)}</p>
+              {data.dailyHourBonusCount != null && (
+                <p className="text-[11px] text-ink-500">
+                  {data.dailyHourBonusCount} daily awards
+                </p>
+              )}
+            </div>
+            <div>
               <p className="text-xs text-ink-500">Extra</p>
               <p className="font-medium">{fmtPaise(data.extraAmountPaise)}</p>
             </div>
@@ -729,6 +738,12 @@ function WeekSheetTab() {
       render: (row) => fmtPaise(row.bonusAmountPaise),
     },
     {
+      key: 'dailyHourBonus',
+      header: 'Daily bonus',
+      align: 'right',
+      render: (row) => fmtPaise(row.dailyHourBonusAmountPaise),
+    },
+    {
       key: 'extra',
       header: 'Extra',
       align: 'right',
@@ -1006,6 +1021,12 @@ function WeekSheetTab() {
               <p className="font-medium">{fmtPaise(summary.totalBonusAmountPaise)}</p>
             </div>
             <div>
+              <p className="text-xs text-ink-500">Daily bonus total</p>
+              <p className="font-medium">
+                {fmtPaise(summary.totalDailyHourBonusAmountPaise || 0)}
+              </p>
+            </div>
+            <div>
               <p className="text-xs text-ink-500">Extra total</p>
               <p className="font-medium">{fmtPaise(summary.totalExtraAmountPaise)}</p>
             </div>
@@ -1165,6 +1186,12 @@ function HistoryTab() {
       header: 'Bonus',
       align: 'right',
       render: (row) => fmtPaise(row.bonusAmountPaise),
+    },
+    {
+      key: 'dailyHourBonus',
+      header: 'Daily bonus',
+      align: 'right',
+      render: (row) => fmtPaise(row.dailyHourBonusAmountPaise),
     },
     {
       key: 'extra',

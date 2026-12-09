@@ -631,9 +631,10 @@ function PreferenceDefaultPanel() {
       <Card className="space-y-3 p-4">
         <h3 className="font-semibold text-ink-900">WEEKLY vs DAILY preference</h3>
         <p className="text-xs text-ink-500">
-          First selection open until the deadline (Friday 09:00 IST by default). Cron and this
-          manual run only fill unset preferences with WEEKLY — they never override a listener who
-          already chose.
+          First selection open until Friday 09:00 IST. That cron (or this manual run) defaults
+          then-unset listeners to WEEKLY — it never overrides an existing choice, and never
+          auto-sets listeners approved after the deadline (they must pick their first
+          preference).
         </p>
         <div className="grid gap-3 sm:grid-cols-3">
           <Metric

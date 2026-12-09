@@ -14,11 +14,19 @@ import {
   RefreshCw,
   ShieldCheck,
   StickyNote,
+  Star,
   Bell,
   WifiOff,
   X,
 } from 'lucide-react';
-import { earningsApi, languagesApi, listenersApi, payoutsApi, securityApi } from '../api/endpoints';
+import {
+  bonusesApi,
+  earningsApi,
+  languagesApi,
+  listenersApi,
+  payoutsApi,
+  securityApi,
+} from '../api/endpoints';
 import { qk } from '../api/queryKeys';
 import { useApiMutation } from '../hooks/useApiMutation';
 import { useAuth } from '../auth/AuthContext';
@@ -40,7 +48,199 @@ import {
   Textarea,
   Toggle,
 } from '../components/ui';
-import { fmtDate, fmtDateTime, fmtDateTimeSeconds, fmtPaise, fmtRelative, titleCase } from '../lib/format';
+import {
+  fmtDate,
+  fmtDateTime,
+  fmtDateTimeSeconds,
+  fmtPaise,
+  fmtRelative,
+  titleCase,
+} from '../lib/format';
+
+function ActivityBonusPreferenceCard({ application }) {
+  const userId = application?.userId;
+  const embedded = application?.activityBonusPreference || null;
+  const statusQuery = useQuery({
+    queryKey: ['listener-bonus-preference', userId],
+    queryFn: () => bonusesApi.preferenceChanges({ listenerUserId: userId, limit: 25 }),
+    enabled: Boolean(userId) && !embedded?.history,
+  });
+
+  const status = embedded?.status || null;
+  const preference =
+    status?.preference || application?.bonusPreference || null;
+  const effective =
+    status?.effectivePreference || preference || null;
+  const history = embedded?.history || statusQuery.data?.data || [];
+  const week = embedded?.currentWeekAwards || null;
+  const recentWeekly = embedded?.recentWeeklyAwards || [];
+
+  return (
+    <Card
+      title="Activity bonus preference"
+      description="WEEKLY talk-time ladder or DAILY hour ladder — only one track credits per ISO week (Mon–Sun IST)."
+      className="lg:col-span-3"
+    >
+      <DescList
+        items={[
+          {
+            label: 'Stored preference',
+            value: preference ? (
+              <Badge tone={preference === 'DAILY' ? 'warning' : 'brand'}>{preference}</Badge>
+            ) : (
+              <span className="text-ink-500">Not set</span>
+            ),
+          },
+          {
+            label: 'Effective track',
+            value: effective ? (
+              <Badge tone={effective === 'DAILY' ? 'warning' : 'brand'}>{effective}</Badge>
+            ) : (
+              <span className="text-ink-500">None (must select)</span>
+            ),
+          },
+          {
+            label: 'Source',
+            value: status?.preferenceSource || application?.bonusPreferenceSource || '—',
+          },
+          {
+            label: 'Set at',
+            value: fmtDateTime(
+              status?.preferenceSetAt || application?.bonusPreferenceSetAt,
+            ),
+          },
+          {
+            label: 'Must select',
+            value: status?.mustSelect ? 'Yes — new approval after Friday default' : 'No',
+          },
+          {
+            label: 'Can change',
+            value: status?.canChange
+              ? 'Yes (Monday IST)'
+              : status?.changeBlockedReason
+                ? `Blocked: ${status.changeBlockedReason}`
+                : status?.canSelectFirst
+                  ? 'First selection open'
+                  : 'No',
+          },
+          {
+            label: 'First-selection deadline',
+            value: status?.firstSelectionDeadlineAt
+              ? fmtDateTime(status.firstSelectionDeadlineAt)
+              : '—',
+          },
+          {
+            label: 'This week (IST)',
+            value: week
+              ? `${week.weekStartIst || '—'} → ${week.weekEndIst || '—'}`
+              : status?.currentWeek
+                ? `${status.currentWeek.weekStartIst} → ${status.currentWeek.weekEndIst}`
+                : '—',
+            full: true,
+          },
+        ].filter(Boolean)}
+      />
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <div>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-500">
+            This week — daily awards
+          </p>
+          {(week?.daily || []).length ? (
+            <ul className="space-y-1.5 text-sm">
+              {week.daily.map((a) => (
+                <li
+                  key={a.id}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-ink-100 px-3 py-2"
+                >
+                  <span className="text-ink-700">
+                    {a.day} · {a.tierHours}h tier
+                  </span>
+                  <span className="tabular font-medium text-ink-900">
+                    ₹{a.amountInr ?? Math.round((a.amountPaise || 0) / 100)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-xs text-ink-500">No daily hour awards this week.</p>
+          )}
+        </div>
+        <div>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-500">
+            This week — weekly awards
+          </p>
+          {(week?.weekly || []).length ? (
+            <ul className="space-y-1.5 text-sm">
+              {week.weekly.map((a) => (
+                <li
+                  key={a.id}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-ink-100 px-3 py-2"
+                >
+                  <span className="text-ink-700">{a.qualifyingMinutes} min</span>
+                  <span className="tabular font-medium text-ink-900">
+                    {fmtPaise(a.amountPaise)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-xs text-ink-500">No weekly ladder award for this week yet.</p>
+          )}
+          {recentWeekly.length > 0 && (
+            <div className="mt-3">
+              <p className="mb-1.5 text-[11px] font-medium text-ink-500">Recent weekly awards</p>
+              <ul className="space-y-1 text-xs text-ink-600">
+                {recentWeekly.slice(0, 5).map((a) => (
+                  <li key={a.id} className="flex justify-between gap-2">
+                    <span>{fmtDateTime(a.createdAt)}</span>
+                    <span className="tabular">{fmtPaise(a.amountPaise)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-4 border-t border-ink-100 pt-4">
+        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-500">
+          Preference history
+        </p>
+        {statusQuery.isLoading && !embedded ? (
+          <LoadingBlock label="Loading preference history…" />
+        ) : history.length ? (
+          <div className="overflow-x-auto rounded-lg border border-ink-100">
+            <table className="min-w-full text-left text-xs">
+              <thead className="bg-ink-50 text-ink-500">
+                <tr>
+                  <th className="px-3 py-2 font-medium">When</th>
+                  <th className="px-3 py-2 font-medium">From</th>
+                  <th className="px-3 py-2 font-medium">To</th>
+                  <th className="px-3 py-2 font-medium">Source</th>
+                  <th className="px-3 py-2 font-medium">Week (IST)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {history.map((row) => (
+                  <tr key={row.id} className="border-t border-ink-100">
+                    <td className="px-3 py-2 text-ink-700">{fmtDateTime(row.createdAt)}</td>
+                    <td className="px-3 py-2">{row.fromPreference || '—'}</td>
+                    <td className="px-3 py-2 font-medium text-ink-900">{row.toPreference}</td>
+                    <td className="px-3 py-2 text-ink-600">{row.source}</td>
+                    <td className="px-3 py-2 tabular text-ink-600">{row.weekStartIst || '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="text-xs text-ink-500">No preference changes recorded yet.</p>
+        )}
+      </div>
+    </Card>
+  );
+}
 
 function CheckLight({ done, label }) {
   return (
@@ -1015,6 +1215,35 @@ export function ListenerDetailPage() {
                   ),
               },
               {
+                label: 'Caller rating',
+                value: (() => {
+                  const count =
+                    Number(application.ratingCount ?? application.stats?.ratingCount) || 0;
+                  const sum =
+                    Number(application.ratingSum ?? application.stats?.ratingSum) || 0;
+                  const avg = application.avgRating ?? application.stats?.avgRating ?? null;
+                  if (!count || avg == null) {
+                    return <span className="text-ink-500">No ratings yet</span>;
+                  }
+                  return (
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1 text-sm font-semibold text-ink-900">
+                          <Star className="size-4 fill-amber-400 text-amber-400" />
+                          <span className="tabular">{avg}</span>
+                        </span>
+                        <Badge tone="neutral">{count} rating{count === 1 ? '' : 's'}</Badge>
+                      </div>
+                      <p className="text-xs text-ink-500">
+                        How it&apos;s calculated: sum of all stars ({sum}) ÷ number of ratings (
+                        {count}) = {avg} (rounded to 1 decimal).
+                      </p>
+                    </div>
+                  );
+                })(),
+                full: true,
+              },
+              {
                 label: 'Age',
                 value:
                   application.age != null ? (
@@ -1366,6 +1595,8 @@ export function ListenerDetailPage() {
             </Card>
           )}
         </div>
+
+        {application.userId && <ActivityBonusPreferenceCard application={application} />}
 
         <Card
           title="PAN card"
