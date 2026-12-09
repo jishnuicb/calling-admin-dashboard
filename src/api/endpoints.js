@@ -316,6 +316,11 @@ export const callsApi = {
   terminate: (id, body) => post(`/admin/calls/${id}/terminate`, body),
   report: (params) => get('/admin/calls/report', params),
   downloadReport: (params) => downloadCsv('/admin/calls/report', params, 'calls-report.csv'),
+  // Additive: admin call ratings management.
+  listRatings: (params) => get('/admin/calls/ratings', params),
+  createRating: (callSessionId, body) => post(`/admin/calls/${callSessionId}/rating`, body),
+  updateRating: (ratingId, body) => patch(`/admin/calls/ratings/${ratingId}`, body),
+  deleteRating: (ratingId) => del(`/admin/calls/ratings/${ratingId}`),
 };
 
 // --- Moderation (user reports) ---------------------------------------------

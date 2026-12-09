@@ -40,6 +40,7 @@ import {
   Scale,
   GalleryHorizontal,
   Spade,
+  Star,
   TicketPercent,
   Type,
   Users,
@@ -233,6 +234,7 @@ const NAV_SECTIONS = [
     title: 'Activity',
     items: [
       { to: '/calls', label: 'Calls', icon: PhoneCall, permission: P.CALLS_READ },
+      { to: '/call-ratings', label: 'Call ratings', icon: Star, permission: P.CALLS_READ },
       {
         label: 'Games',
         icon: Spade,

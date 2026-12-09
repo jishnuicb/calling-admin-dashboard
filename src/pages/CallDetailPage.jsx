@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, PhoneOff } from 'lucide-react';
+import { ArrowLeft, Pencil, PhoneOff, Plus, Trash2 } from 'lucide-react';
 import { callsApi } from '../api/endpoints';
 import { qk } from '../api/queryKeys';
 import { useApiMutation } from '../hooks/useApiMutation';
@@ -19,6 +19,7 @@ import {
   LoadingBlock,
   Modal,
   PageHeader,
+  Select,
   StatusBadge,
   Textarea,
 } from '../components/ui';
@@ -78,10 +79,103 @@ function TerminateModal({ call, onClose }) {
   );
 }
 
+function RatingEditModal({ callId, rating, onClose }) {
+  const isCreate = !rating;
+  const [stars, setStars] = useState(rating?.stars || 5);
+  const [comment, setComment] = useState(rating?.comment || '');
+
+  const mutation = useApiMutation({
+    mutationFn: () =>
+      isCreate
+        ? callsApi.createRating(callId, { stars, comment })
+        : callsApi.updateRating(rating.id, { stars, comment }),
+    successMessage: isCreate ? 'Rating added' : 'Rating updated',
+    invalidate: [['calls']],
+    onSuccess: onClose,
+  });
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={isCreate ? 'Add rating' : 'Edit rating'}
+      description="Updates the listener average when stars change."
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button onClick={() => mutation.mutate()} loading={mutation.isPending}>
+            {isCreate ? 'Add rating' : 'Save'}
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        {mutation.error && <ErrorState error={mutation.error} compact />}
+        <Field label="Stars" required>
+          <Select value={String(stars)} onChange={(e) => setStars(Number(e.target.value))}>
+            {[5, 4, 3, 2, 1].map((n) => (
+              <option key={n} value={n}>
+                {n} / 5
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Comment">
+          <Textarea
+            rows={3}
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            maxLength={1000}
+            placeholder="Optional comment"
+          />
+        </Field>
+      </div>
+    </Modal>
+  );
+}
+
+function RatingDeleteModal({ rating, onClose }) {
+  const mutation = useApiMutation({
+    mutationFn: () => callsApi.deleteRating(rating.id),
+    successMessage: 'Rating deleted — listener average updated',
+    invalidate: [['calls']],
+    onSuccess: onClose,
+  });
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title="Delete rating?"
+      description="Removes this rating and adjusts the listener’s average."
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="danger" onClick={() => mutation.mutate()} loading={mutation.isPending}>
+            Delete
+          </Button>
+        </>
+      }
+    >
+      {mutation.error && <ErrorState error={mutation.error} compact />}
+      <p className="text-sm text-ink-700">
+        {rating.stars}/5
+        {rating.comment ? ` — “${rating.comment}”` : ''}
+      </p>
+    </Modal>
+  );
+}
+
 export function CallDetailPage() {
   const { id } = useParams();
   const { can } = useAuth();
   const [terminateOpen, setTerminateOpen] = useState(false);
+  const [ratingModal, setRatingModal] = useState(null); // 'add' | 'edit' | null
+  const [deleteRatingOpen, setDeleteRatingOpen] = useState(false);
 
   const { data: call, isLoading, error, refetch } = useQuery({
     queryKey: qk.call(id),
@@ -439,6 +533,27 @@ export function CallDetailPage() {
               : 'No rating submitted for this call yet.'
           }
           className="lg:col-span-3"
+          actions={
+            can(P.CALLS_TERMINATE) ? (
+              call.rating ? (
+                <div className="flex items-center gap-2">
+                  <Button variant="secondary" size="sm" onClick={() => setRatingModal('edit')}>
+                    <Pencil className="size-3.5" />
+                    Edit
+                  </Button>
+                  <Button variant="danger" size="sm" onClick={() => setDeleteRatingOpen(true)}>
+                    <Trash2 className="size-3.5" />
+                    Delete
+                  </Button>
+                </div>
+              ) : (
+                <Button size="sm" onClick={() => setRatingModal('add')}>
+                  <Plus className="size-3.5" />
+                  Add rating
+                </Button>
+              )
+            ) : null
+          }
         >
           {!call.rating ? (
             <p className="text-sm text-ink-500">—</p>
@@ -554,6 +669,16 @@ export function CallDetailPage() {
       </div>
 
       {terminateOpen && <TerminateModal call={call} onClose={() => setTerminateOpen(false)} />}
+      {ratingModal && (
+        <RatingEditModal
+          callId={call.callSessionId || call.id || id}
+          rating={ratingModal === 'edit' ? call.rating : null}
+          onClose={() => setRatingModal(null)}
+        />
+      )}
+      {deleteRatingOpen && call.rating && (
+        <RatingDeleteModal rating={call.rating} onClose={() => setDeleteRatingOpen(false)} />
+      )}
     </>
   );
 }

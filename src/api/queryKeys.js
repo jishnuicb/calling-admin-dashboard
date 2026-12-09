@@ -70,6 +70,7 @@ export const qk = {
 
   calls: (params) => ['calls', 'list', params],
   call: (id) => ['calls', 'detail', id],
+  callRatings: (params) => ['calls', 'ratings', params],
 
   cardGuessSettings: ['card-guess', 'settings'],
   cardGuessRounds: (params) => ['card-guess', 'rounds', params],

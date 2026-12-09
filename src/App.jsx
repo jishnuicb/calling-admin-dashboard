@@ -37,6 +37,7 @@ import { TopEarnersPage } from './pages/TopEarnersPage';
 import { PayoutsPage } from './pages/PayoutsPage';
 import { CallsPage } from './pages/CallsPage';
 import { CallDetailPage } from './pages/CallDetailPage';
+import { CallRatingsPage } from './pages/CallRatingsPage';
 import { CardGuessPage } from './pages/CardGuessPage';
 import { SnakeLadderPage } from './pages/SnakeLadderPage';
 import { AppCrashesPage } from './pages/AppCrashesPage';
@@ -275,6 +276,10 @@ export function App() {
 
         <Route path="calls" element={guard(S.ACTIVITY, P.CALLS_READ, <CallsPage />)} />
         <Route path="calls/:id" element={guard(S.ACTIVITY, P.CALLS_READ, <CallDetailPage />)} />
+        <Route
+          path="call-ratings"
+          element={guard(S.ACTIVITY, P.CALLS_READ, <CallRatingsPage />)}
+        />
         <Route path="games" element={<Navigate to="/games/card-guess" replace />} />
         <Route
           path="games/card-guess"

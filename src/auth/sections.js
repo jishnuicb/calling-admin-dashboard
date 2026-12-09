@@ -60,6 +60,7 @@ export const SECTION_HOME_CANDIDATES = [
   { path: '/incentives/weekly', section: S.MONEY, permission: P.REFERRALS_READ },
   { path: '/incentives/reports', section: S.MONEY, permission: P.REFERRALS_READ },
   { path: '/calls', section: S.ACTIVITY, permission: P.CALLS_READ },
+  { path: '/call-ratings', section: S.ACTIVITY, permission: P.CALLS_READ },
   { path: '/games/card-guess', section: S.ACTIVITY, permission: P.CARD_GUESS_READ },
   { path: '/games/snake-ladder', section: S.ACTIVITY, permission: P.SNAKE_LADDER_READ },
   // Legacy paths (redirected in App.jsx).

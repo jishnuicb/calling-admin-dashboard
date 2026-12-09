@@ -552,6 +552,11 @@ const CONFIG_META = {
     note: 'Number of adjacent MISSED calls required (default 2). Minimum 2. Time between misses does not matter — only that no answered/rejected/cancelled/ended call sits between them.',
     group: 'Listener presence',
   },
+  'listener.blockMaleApplications.enabled': {
+    label: 'Block male listener applications',
+    note: 'When on, male users cannot submit or re-apply as listeners (POST /listener/apply returns MALE_LISTENER_APPLICATIONS_BLOCKED). Returned as blockMaleListenerApplications on GET /app/settings. Default on.',
+    group: 'Listener applications',
+  },
   'security.ipBlock.enabled': {
     label: 'IP block enabled',
     note: 'When on, IPs that exceed rate/OTP limits are auto-blocked (and manual blocks apply). Blocked IPs get 403 IP_BLOCKED on API and socket.',
