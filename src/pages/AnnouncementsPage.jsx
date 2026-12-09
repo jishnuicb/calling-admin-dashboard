@@ -42,6 +42,7 @@ function joinDateTime(date, time) {
   return `${date}T${time || '00:00'}`;
 }
 
+/** Separate date + time inputs with an explicit Done control (native datetime-local pickers often have no OK). */
 function DateTimeFields({ label, value, onChange }) {
   const { date, time } = splitDateTime(value);
   const [draftDate, setDraftDate] = useState(date);
@@ -57,7 +58,22 @@ function DateTimeFields({ label, value, onChange }) {
 
   const display = value ? `${date || '—'} ${time || '00:00'}` : 'Pick date & time';
 
+  const close = (e) => {
+    e?.preventDefault?.();
+    e?.stopPropagation?.();
+    setOpen(false);
+  };
+
+  const apply = (e) => {
+    e?.preventDefault?.();
+    e?.stopPropagation?.();
+    if (!draftDate) return;
+    onChange(joinDateTime(draftDate, draftTime || '00:00'));
+    setOpen(false);
+  };
+
   return (
+    // Do not wrap in <Field>/<label> — clicks on Done/Cancel would re-activate the toggle.
     <div className="block">
       <span className="mb-1.5 block text-sm font-medium text-ink-700">{label}</span>
       <div className="relative">
@@ -70,7 +86,11 @@ function DateTimeFields({ label, value, onChange }) {
           <span className="text-xs text-ink-500">{open ? 'Close' : 'Change'}</span>
         </button>
         {open && (
-          <div className="absolute left-0 right-0 z-20 mt-1.5 rounded-xl border border-ink-200 bg-white p-3 shadow-lg">
+          <div
+            className="absolute left-0 right-0 z-30 mt-1.5 rounded-xl border border-ink-200 bg-white p-3 shadow-lg"
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="grid gap-2 sm:grid-cols-2">
               <div className="block text-xs font-medium text-ink-600">
                 Date
@@ -78,7 +98,12 @@ function DateTimeFields({ label, value, onChange }) {
                   type="date"
                   className="mt-1"
                   value={draftDate}
-                  onChange={(e) => setDraftDate(e.target.value)}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setDraftDate(next);
+                    // Apply immediately so native calendar clicks that dismiss the panel still persist.
+                    if (next) onChange(joinDateTime(next, draftTime || '00:00'));
+                  }}
                 />
               </div>
               <div className="block text-xs font-medium text-ink-600">
@@ -87,23 +112,19 @@ function DateTimeFields({ label, value, onChange }) {
                   type="time"
                   className="mt-1"
                   value={draftTime}
-                  onChange={(e) => setDraftTime(e.target.value)}
+                  onChange={(e) => {
+                    const next = e.target.value || '00:00';
+                    setDraftTime(next);
+                    if (draftDate) onChange(joinDateTime(draftDate, next));
+                  }}
                 />
               </div>
             </div>
             <div className="mt-3 flex justify-end gap-2">
-              <Button type="button" size="sm" variant="secondary" onClick={() => setOpen(false)}>
+              <Button type="button" size="sm" variant="secondary" onClick={close}>
                 Cancel
               </Button>
-              <Button
-                type="button"
-                size="sm"
-                disabled={!draftDate}
-                onClick={() => {
-                  onChange(joinDateTime(draftDate, draftTime || '00:00'));
-                  setOpen(false);
-                }}
-              >
+              <Button type="button" size="sm" disabled={!draftDate} onClick={apply}>
                 Done
               </Button>
             </div>
@@ -218,18 +239,21 @@ function AnnouncementFormModal({ open, onClose, row }) {
               value={form.code}
               maxLength={80}
               placeholder="welcome_peak_hours_2026_03"
-              onChange={(e) => setForm({ ...form, code: e.target.value })}
+              onChange={(e) => setForm((f) => ({ ...f, code: e.target.value }))}
             />
           </Field>
           <Field label="Version" required>
             <Input
               value={form.version}
               maxLength={40}
-              onChange={(e) => setForm({ ...form, version: e.target.value })}
+              onChange={(e) => setForm((f) => ({ ...f, version: e.target.value }))}
             />
           </Field>
           <Field label="Type" required>
-            <Select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>
+            <Select
+              value={form.type}
+              onChange={(e) => setForm((f) => ({ ...f, type: e.target.value }))}
+            >
               <option value="info">info</option>
               <option value="alert">alert</option>
             </Select>
@@ -237,7 +261,7 @@ function AnnouncementFormModal({ open, onClose, row }) {
           <Field label="Audience" required>
             <Select
               value={form.audience}
-              onChange={(e) => setForm({ ...form, audience: e.target.value })}
+              onChange={(e) => setForm((f) => ({ ...f, audience: e.target.value }))}
             >
               <option value="caller">Callers</option>
               <option value="listener">Listeners</option>
@@ -250,7 +274,7 @@ function AnnouncementFormModal({ open, onClose, row }) {
             value={form.title}
             maxLength={200}
             placeholder="A note from BlaBlaa"
-            onChange={(e) => setForm({ ...form, title: e.target.value })}
+            onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
           />
         </Field>
         <Field label="Description" required>
@@ -258,19 +282,19 @@ function AnnouncementFormModal({ open, onClose, row }) {
             rows={4}
             value={form.description}
             maxLength={10000}
-            onChange={(e) => setForm({ ...form, description: e.target.value })}
+            onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
           />
         </Field>
         <div className="grid gap-3 sm:grid-cols-2">
           <DateTimeFields
             label="Start (IST)"
             value={form.startAt}
-            onChange={(v) => setForm({ ...form, startAt: v })}
+            onChange={(startAt) => setForm((f) => ({ ...f, startAt }))}
           />
           <DateTimeFields
             label="End (IST)"
             value={form.endAt}
-            onChange={(v) => setForm({ ...form, endAt: v })}
+            onChange={(endAt) => setForm((f) => ({ ...f, endAt }))}
           />
         </div>
         <div className="flex items-center justify-between rounded-lg border border-ink-100 px-3 py-2">
@@ -282,7 +306,7 @@ function AnnouncementFormModal({ open, onClose, row }) {
           </div>
           <Toggle
             checked={form.enabled}
-            onChange={(enabled) => setForm({ ...form, enabled })}
+            onChange={(enabled) => setForm((f) => ({ ...f, enabled }))}
           />
         </div>
       </div>
