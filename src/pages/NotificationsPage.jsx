@@ -317,6 +317,8 @@ function SendTab() {
     days: '7',
     batchSize: '100',
     campaignKey: '',
+    sortBy: 'CREATED',
+    sortOrder: 'ASC',
     userIds: '',
     templateKey: '',
     title: '',
@@ -344,6 +346,10 @@ function SendTab() {
         payload.batchSize = Number(form.batchSize);
         if (form.campaignKey.trim()) {
           payload.campaignKey = form.campaignKey.trim();
+        }
+        if (form.sortBy) {
+          payload.sortBy = form.sortBy;
+          payload.sortOrder = form.sortOrder || 'ASC';
         }
       }
 
@@ -429,7 +435,7 @@ function SendTab() {
             >
               <option value="ALL">Everyone</option>
               <option value="CALLERS">
-                All callers — not listeners (batched by last activity)
+                All callers — not listeners (batched; choose sort below)
               </option>
               <option value="LISTENERS">Approved listeners</option>
               <option value="PAID_USERS">Only paid users</option>
@@ -463,7 +469,7 @@ function SendTab() {
               <Field
                 label="Batch size"
                 required
-                hint="How many callers to notify in this send (ordered by last activity). Already-notified users in this campaign are skipped automatically."
+                hint="How many callers to notify in this send. Already-notified users in this campaign are skipped automatically."
               >
                 <Input
                   type="number"
@@ -475,7 +481,7 @@ function SendTab() {
               </Field>
               <Field
                 label="Campaign key"
-                hint="Optional. Leave blank on the first batch — the server returns a key. Keep the same title, body, days (if any), and key for the next batch so prior recipients are skipped."
+                hint="Optional. Leave blank on the first batch — the server returns a key. Keep the same title, body, days, sort, and key for the next batch so prior recipients are skipped."
               >
                 <Input
                   value={form.campaignKey}
@@ -483,6 +489,31 @@ function SendTab() {
                   placeholder="auto after first send"
                   className="font-mono text-xs"
                 />
+              </Field>
+              <Field
+                label="Sort by"
+                hint="Order the recipient pool before taking this batch. Change resets who is next — keep the same sort across batches of one campaign."
+              >
+                <Select
+                  value={form.sortBy}
+                  onChange={(e) =>
+                    setForm({ ...form, sortBy: e.target.value, campaignKey: '' })
+                  }
+                >
+                  <option value="CREATED">Created</option>
+                  <option value="LAST_LOGIN">Last login</option>
+                </Select>
+              </Field>
+              <Field label="Sort order">
+                <Select
+                  value={form.sortOrder}
+                  onChange={(e) =>
+                    setForm({ ...form, sortOrder: e.target.value, campaignKey: '' })
+                  }
+                >
+                  <option value="ASC">Ascending</option>
+                  <option value="DESC">Descending</option>
+                </Select>
               </Field>
             </div>
           )}
@@ -606,8 +637,9 @@ function SendTab() {
             </li>
             <li>
               <span className="font-medium text-ink-800">Batched audiences</span> (all callers,
-              email callers, phone callers) are ordered by last activity. Each batch is stored with
-              its exact send time in delivery history — reuse the campaign key for the next 100.
+              email callers, phone callers) honor Sort by (created / last login) and Sort order
+              (asc / desc). Each batch is stored with its exact send time — reuse the same campaign
+              key, copy, and sort for the next batch.
             </li>
           </ul>
         </Card>
