@@ -42,6 +42,7 @@ export const SECTION_HOME_CANDIDATES = [
   { path: '/payment-gateways', section: S.MONEY, permission: P.PAYMENTS_READ },
   { path: '/packages/android-india', section: S.MONEY, permission: P.PACKAGES_WRITE },
   { path: '/packages/android-international', section: S.MONEY, permission: P.PACKAGES_WRITE },
+  { path: '/packages/ios', section: S.MONEY, permission: P.PACKAGES_WRITE },
   { path: '/packages/ios-india', section: S.MONEY, permission: P.PACKAGES_WRITE },
   { path: '/packages/ios-international', section: S.MONEY, permission: P.PACKAGES_WRITE },
   { path: '/wallets', section: S.MONEY, permission: P.WALLET_READ },

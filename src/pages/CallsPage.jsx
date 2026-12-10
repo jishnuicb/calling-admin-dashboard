@@ -76,6 +76,30 @@ export function CallsPage() {
         </div>
       ),
     },
+    {
+      key: 'callerDevice',
+      header: 'Caller device',
+      render: (row) => (
+        <div className="min-w-0 text-xs text-ink-600">
+          <p className="truncate">{row.caller?.lastDeviceModel || '—'}</p>
+          <p className="truncate font-mono text-[11px] text-ink-500">
+            {row.caller?.lastAppVersion || '—'}
+          </p>
+        </div>
+      ),
+    },
+    {
+      key: 'listenerDevice',
+      header: 'Listener device',
+      render: (row) => (
+        <div className="min-w-0 text-xs text-ink-600">
+          <p className="truncate">{row.listener?.lastDeviceModel || '—'}</p>
+          <p className="truncate font-mono text-[11px] text-ink-500">
+            {row.listener?.lastAppVersion || '—'}
+          </p>
+        </div>
+      ),
+    },
     { key: 'status', header: 'Status', render: (row) => <StatusBadge status={row.status} /> },
     {
       key: 'rating',

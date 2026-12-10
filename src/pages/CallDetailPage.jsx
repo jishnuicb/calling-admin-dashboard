@@ -460,6 +460,12 @@ export function CallDetailPage() {
             <p className="text-sm font-medium text-ink-900">
               {call.caller?.name || shortId(call.callerId)}
             </p>
+            <p className="mt-1 text-xs text-ink-600">
+              {call.caller?.lastDeviceModel || '—'}
+            </p>
+            <p className="font-mono text-[11px] text-ink-500">
+              {call.caller?.lastAppVersion || '—'}
+            </p>
             <Link
               to={`/users/${call.caller?.id}`}
               className="mt-1.5 block text-xs font-medium text-brand-600 hover:underline"
@@ -471,6 +477,12 @@ export function CallDetailPage() {
           <Card title="Listener">
             <p className="text-sm font-medium text-ink-900">
               {call.listener?.displayName || call.listener?.name || shortId(call.listenerId)}
+            </p>
+            <p className="mt-1 text-xs text-ink-600">
+              {call.listener?.lastDeviceModel || '—'}
+            </p>
+            <p className="font-mono text-[11px] text-ink-500">
+              {call.listener?.lastAppVersion || '—'}
             </p>
             <Link
               to={`/users/${call.listener?.id}`}

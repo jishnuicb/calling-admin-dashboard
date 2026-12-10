@@ -212,6 +212,15 @@ export function App() {
           path="packages"
           element={<Navigate to="/packages/android-india" replace />}
         />
+        {/* Legacy iOS India/International menus → single iOS catalog */}
+        <Route
+          path="packages/ios-india"
+          element={<Navigate to="/packages/ios" replace />}
+        />
+        <Route
+          path="packages/ios-international"
+          element={<Navigate to="/packages/ios" replace />}
+        />
         {PACKAGE_MENUS.map((menu) => (
           <Route
             key={menu.path}

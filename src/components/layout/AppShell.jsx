@@ -150,8 +150,7 @@ const NAV_SECTIONS = [
         children: [
           { to: '/packages/android-india', label: 'Android · India' },
           { to: '/packages/android-international', label: 'Android · International' },
-          { to: '/packages/ios-india', label: 'iOS · India' },
-          { to: '/packages/ios-international', label: 'iOS · International' },
+          { to: '/packages/ios', label: 'iOS' },
         ],
       },
       {

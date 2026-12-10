@@ -19,7 +19,7 @@ import {
 import { slicePage, useTableState } from '../hooks/useTableState';
 import { fmtMoney, fmtTokens } from '../lib/format';
 
-/** Four separate admin catalogs (platform × market). */
+/** Admin catalogs: Android stays India/International; iOS is one shared App Store catalog. */
 export const PACKAGE_MENUS = [
   {
     path: 'android-india',
@@ -38,26 +38,21 @@ export const PACKAGE_MENUS = [
       'Token packs for Android / standard checkout with international cards and netbanking.',
   },
   {
-    path: 'ios-india',
+    path: 'ios',
     platform: 'IOS',
+    // Stored on new rows only; listing ignores market for iOS (one shared catalog).
     market: 'INDIAN',
-    title: 'iOS · India',
+    title: 'iOS',
     description:
-      'App Store (StoreKit) packs for India. Listed via GET /payments/packages?platform=IOS when the user market is INDIAN. Set storeProductId to the App Store product id.',
-  },
-  {
-    path: 'ios-international',
-    platform: 'IOS',
-    market: 'INTERNATIONAL',
-    title: 'iOS · International',
-    description:
-      'App Store (StoreKit) packs for international. Listed via GET /payments/packages?platform=IOS when the user market is INTERNATIONAL. Set storeProductId to the App Store product id.',
+      'Single App Store (StoreKit) catalog for all iOS users. Listed via GET /payments/packages?platform=IOS (India/International preference is not applied). Set storeProductId to the App Store product id.',
   },
 ];
 
 function matchesCatalog(row, platform, market) {
   const rowPlatform = row.platform || 'STANDARD';
   const rowMarket = row.market || 'INDIAN';
+  // iOS: one menu for all App Store packs (any stored market).
+  if (platform === 'IOS') return rowPlatform === 'IOS';
   return rowPlatform === platform && rowMarket === market;
 }
 
@@ -178,9 +173,13 @@ function PackageFormModal({ open, onClose, pkg, platform, market, catalogTitle }
           <Badge tone={platform === 'IOS' ? 'info' : 'neutral'}>
             {platform === 'IOS' ? 'iOS' : 'Android'}
           </Badge>
-          <Badge tone={market === 'INTERNATIONAL' ? 'warning' : 'neutral'}>
-            {market === 'INTERNATIONAL' ? 'International' : 'India'}
-          </Badge>
+          {platform !== 'IOS' ? (
+            <Badge tone={market === 'INTERNATIONAL' ? 'warning' : 'neutral'}>
+              {market === 'INTERNATIONAL' ? 'International' : 'India'}
+            </Badge>
+          ) : (
+            <Badge tone="neutral">All markets</Badge>
+          )}
         </div>
 
         <Field label="Name" required error={fieldErrors.name}>
