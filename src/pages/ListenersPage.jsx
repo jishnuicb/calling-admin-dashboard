@@ -443,6 +443,18 @@ export function ListenersPage({ variant = 'applications' }) {
       render: (row) => row.country || <span className="text-ink-400">—</span>,
     },
     {
+      key: 'device',
+      header: 'Device / App',
+      render: (row) => (
+        <div className="min-w-0 text-xs text-ink-600">
+          <p className="truncate">{row.lastDeviceModel || row.user?.lastDeviceModel || '—'}</p>
+          <p className="truncate font-mono text-[11px] text-ink-500">
+            {row.lastAppVersion || row.user?.lastAppVersion || '—'}
+          </p>
+        </div>
+      ),
+    },
+    {
       key: 'verificationNotes',
       header: 'Verification notes',
       render: (row) =>

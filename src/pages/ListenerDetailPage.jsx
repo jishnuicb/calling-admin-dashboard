@@ -1155,6 +1155,23 @@ export function ListenerDetailPage() {
                 value: application.user?.publicId || '—',
                 mono: true,
               },
+              {
+                label: 'Device model',
+                value:
+                  application.lastDeviceModel ||
+                  application.user?.lastDeviceModel ||
+                  '—',
+              },
+              {
+                label: 'App version',
+                value:
+                  application.lastAppVersion ||
+                  application.user?.lastAppVersion ||
+                  '—',
+                mono: Boolean(
+                  application.lastAppVersion || application.user?.lastAppVersion,
+                ),
+              },
               { label: 'Submitted', value: fmtDateTime(application.submittedAt) },
               { label: 'Last seen', value: application.lastSeenAt ? fmtRelative(application.lastSeenAt) : '—' },
               { label: 'Reviewed', value: fmtDateTime(application.reviewedAt) },
