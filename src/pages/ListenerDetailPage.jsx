@@ -1172,6 +1172,48 @@ export function ListenerDetailPage() {
                   application.lastAppVersion || application.user?.lastAppVersion,
                 ),
               },
+              {
+                label: 'Bonus preference',
+                value: (() => {
+                  const pref =
+                    application.activityBonusPreference?.status || {};
+                  const track =
+                    pref.preference || pref.effectivePreference || null;
+                  if (!track) return 'Not selected';
+                  return (
+                    <span className="inline-flex flex-wrap items-center gap-1.5">
+                      <Badge tone={track === 'WEEKLY' ? 'success' : 'warning'}>
+                        {titleCase(track)}
+                      </Badge>
+                      {pref.effectivePreference &&
+                        pref.preference &&
+                        pref.effectivePreference !== pref.preference && (
+                          <span className="text-xs text-ink-500">
+                            effective {titleCase(pref.effectivePreference)}
+                          </span>
+                        )}
+                    </span>
+                  );
+                })(),
+              },
+              {
+                label: 'Preference source',
+                value: application.activityBonusPreference?.status?.preferenceSource
+                  ? titleCase(
+                      String(
+                        application.activityBonusPreference.status.preferenceSource,
+                      ).replace(/_/g, ' '),
+                    )
+                  : '—',
+              },
+              {
+                label: 'Preference set at',
+                value: application.activityBonusPreference?.status?.preferenceSetAt
+                  ? fmtDateTime(
+                      application.activityBonusPreference.status.preferenceSetAt,
+                    )
+                  : '—',
+              },
               { label: 'Submitted', value: fmtDateTime(application.submittedAt) },
               { label: 'Last seen', value: application.lastSeenAt ? fmtRelative(application.lastSeenAt) : '—' },
               { label: 'Reviewed', value: fmtDateTime(application.reviewedAt) },
