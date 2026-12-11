@@ -294,6 +294,13 @@ function WeekDetailModal({ listenerUserId, weekStart, onClose }) {
               <p className="text-[11px] text-ink-500">{data.bonusCount} bonuses</p>
             </div>
             <div>
+              <p className="text-xs text-ink-500">Daily bonus</p>
+              <p className="font-medium">{fmtPaise(data.dailyHourBonusAmountPaise)}</p>
+              {data.dailyHourBonusCount != null && (
+                <p className="text-[11px] text-ink-500">{data.dailyHourBonusCount} daily bonuses</p>
+              )}
+            </div>
+            <div>
               <p className="text-xs text-ink-500">Extra</p>
               <p className="font-medium">{fmtPaise(data.extraAmountPaise)}</p>
             </div>
@@ -411,6 +418,31 @@ function WeekDetailModal({ listenerUserId, weekStart, onClose }) {
               ))}
             </ul>
           </div>
+
+          {Array.isArray(data.dailyHourBonuses) && (
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase text-ink-500">
+                Daily bonuses included ({data.dailyHourBonuses.length})
+              </p>
+              <ul className="max-h-36 space-y-1 overflow-y-auto text-xs">
+                {data.dailyHourBonuses.length === 0 && (
+                  <li className="text-ink-500">No daily hour bonus this week.</li>
+                )}
+                {data.dailyHourBonuses.map((e) => (
+                  <li
+                    key={e.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded bg-ink-50 px-2 py-1.5"
+                  >
+                    <span className="font-mono">{shortId(e.id)}</span>
+                    {e.status && <StatusBadge status={e.status} />}
+                    <span className="text-ink-500">{e.referenceId || 'DAILY_HOUR_BONUS'}</span>
+                    <span className="text-ink-500">{fmtDateTime(e.createdAt)}</span>
+                    <span className="font-medium">{fmtPaise(e.amountPaise)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {Array.isArray(data.incentives) && (
             <div>
@@ -729,6 +761,19 @@ function WeekSheetTab() {
       render: (row) => fmtPaise(row.bonusAmountPaise),
     },
     {
+      key: 'dailyBonus',
+      header: 'Daily bonus',
+      align: 'right',
+      render: (row) => (
+        <div className="text-right">
+          <p className="font-medium">{fmtPaise(row.dailyHourBonusAmountPaise)}</p>
+          {row.dailyHourBonusCount ? (
+            <p className="text-[11px] text-ink-500">{row.dailyHourBonusCount} days</p>
+          ) : null}
+        </div>
+      ),
+    },
+    {
       key: 'extra',
       header: 'Extra',
       align: 'right',
@@ -1005,6 +1050,12 @@ function WeekSheetTab() {
               <p className="text-xs text-ink-500">Bonus total</p>
               <p className="font-medium">{fmtPaise(summary.totalBonusAmountPaise)}</p>
             </div>
+            {summary.totalDailyHourBonusAmountPaise != null && (
+              <div>
+                <p className="text-xs text-ink-500">Daily bonus total</p>
+                <p className="font-medium">{fmtPaise(summary.totalDailyHourBonusAmountPaise)}</p>
+              </div>
+            )}
             <div>
               <p className="text-xs text-ink-500">Extra total</p>
               <p className="font-medium">{fmtPaise(summary.totalExtraAmountPaise)}</p>
@@ -1165,6 +1216,12 @@ function HistoryTab() {
       header: 'Bonus',
       align: 'right',
       render: (row) => fmtPaise(row.bonusAmountPaise),
+    },
+    {
+      key: 'dailyBonus',
+      header: 'Daily bonus',
+      align: 'right',
+      render: (row) => fmtPaise(row.dailyHourBonusAmountPaise),
     },
     {
       key: 'extra',

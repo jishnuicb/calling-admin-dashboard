@@ -250,7 +250,7 @@ export function PaymentGatewaysPage() {
     invalidate: [qk.paymentGateways],
   });
 
-  const rows = data?.data || data || [];
+  const rows = (data?.data || data || []).filter((row) => row.code !== 'ADMIN_RAZORPAY_QR');
 
   const columns = [
     {

@@ -318,7 +318,7 @@ function DailyReportPanel() {
           <EmptyState
             icon={Users}
             title="No listener activity"
-            description="No talk-time found for this IST day."
+            description="No DAILY-preference listeners with talk-time for this IST day."
           />
         )}
         {!isLoading && !error && rows.length > 0 && (
