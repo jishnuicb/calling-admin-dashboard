@@ -259,6 +259,24 @@ export function CallDetailPage() {
               { label: 'Initiated', value: fmtDateTimeSeconds(call.initiatedAt) },
               { label: 'Ring deadline', value: fmtDateTimeSeconds(call.ringTimeoutAt) },
               {
+                label: 'Ring ACK',
+                value:
+                  call.ringAcked || call.ringAckAt ? (
+                    <span className="inline-flex flex-col gap-0.5">
+                      <Badge tone="success">acked</Badge>
+                      {call.ringAckAt ? (
+                        <span className="text-xs text-ink-500">
+                          {fmtDateTimeSeconds(call.ringAckAt)}
+                        </span>
+                      ) : null}
+                    </span>
+                  ) : call.status === 'RINGING' ? (
+                    <Badge tone="warning">waiting</Badge>
+                  ) : (
+                    <Badge tone="neutral">no ack</Badge>
+                  ),
+              },
+              {
                 label: 'Ring time',
                 value:
                   call.ringDurationSeconds != null

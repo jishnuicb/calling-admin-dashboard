@@ -102,6 +102,26 @@ export function CallsPage() {
     },
     { key: 'status', header: 'Status', render: (row) => <StatusBadge status={row.status} /> },
     {
+      key: 'ringAck',
+      header: 'Ring ACK',
+      render: (row) => {
+        if (row.ringAcked === true || row.ringAckAt) {
+          return (
+            <div className="min-w-0">
+              <Badge tone="success">acked</Badge>
+              {row.ringAckAt ? (
+                <p className="mt-0.5 text-[11px] text-ink-500">{fmtDateTime(row.ringAckAt)}</p>
+              ) : null}
+            </div>
+          );
+        }
+        if (row.status === 'RINGING') {
+          return <Badge tone="warning">waiting</Badge>;
+        }
+        return <Badge tone="neutral">no ack</Badge>;
+      },
+    },
+    {
       key: 'rating',
       header: 'Rating',
       render: (row) => {
