@@ -74,7 +74,7 @@ export function TopEarnersPage() {
     <div className="space-y-6">
       <PageHeader
         title="Top earners"
-        description="CALL earnings only (IST weeks). Current week Mon → now; previous week Mon–Sun. Bonuses and incentives excluded."
+        description="IST weeks. Current week (Mon → now): CALL only. Previous week (Mon–Sun): CALL + weekly or daily bonus (one only; not both; not incentives)."
         actions={
           <Button variant="secondary" onClick={() => refetch()} loading={isFetching}>
             Refresh

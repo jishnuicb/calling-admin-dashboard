@@ -147,6 +147,9 @@ function ExportListenersModal({ open, onClose, listParams }) {
       if (body.country === '') delete body.country;
       if (body.search === '') delete body.search;
       if (body.languages === '') delete body.languages;
+      if (body.bonusPreference === '' || body.bonusPreference == null) {
+        delete body.bonusPreference;
+      }
       await listenersApi.exportCsv(body);
       toast.success(
         decryptionKey.trim()
@@ -303,12 +306,14 @@ export function ListenersPage({ variant = 'applications' }) {
     gender: '',
     languages: '',
     availabilityEnabled: '',
+    bonusPreference: '',
   });
 
   const listParams = {
     ...table.params,
     excludeDeleted: config.excludeDeleted ? true : undefined,
   };
+  if (!listParams.bonusPreference) delete listParams.bonusPreference;
 
   if (table.filters.status) {
     listParams.status = table.filters.status;
@@ -649,6 +654,19 @@ export function ListenersPage({ variant = 'applications' }) {
                 <option value="">Any</option>
                 <option value="true">Go-online enabled</option>
                 <option value="false">Not taking calls</option>
+              </Select>
+            </Field>
+          )}
+
+          {config.showAvailability && (
+            <Field label="Bonus preference" className="w-44">
+              <Select
+                value={table.filters.bonusPreference}
+                onChange={(e) => table.setFilter('bonusPreference', e.target.value)}
+              >
+                <option value="">Any</option>
+                <option value="WEEKLY">Weekly</option>
+                <option value="DAILY">Daily</option>
               </Select>
             </Field>
           )}
