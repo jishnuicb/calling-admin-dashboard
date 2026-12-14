@@ -128,7 +128,23 @@ export function CallsPage() {
       key: 'duration',
       header: 'Duration',
       align: 'right',
-      render: (row) => fmtDuration(row.durationSeconds),
+      render: (row) => {
+        const billable = row.durationSeconds;
+        const total =
+          row.wallClockDurationSeconds != null ? row.wallClockDurationSeconds : null;
+        return (
+          <div className="text-right text-xs">
+            <p className="font-medium text-ink-800">{fmtDuration(billable)}</p>
+            <p className="text-[11px] text-ink-500">earned/billable</p>
+            {total != null && total !== billable ? (
+              <>
+                <p className="mt-0.5 font-medium text-ink-700">{fmtDuration(total)}</p>
+                <p className="text-[11px] text-ink-500">total call</p>
+              </>
+            ) : null}
+          </div>
+        );
+      },
     },
     {
       key: 'ringDuration',

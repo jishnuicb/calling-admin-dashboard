@@ -285,7 +285,10 @@ function WeekDetailModal({ listenerUserId, weekStart, onClose }) {
               <p className="font-medium">{fmtPaise(data.callAmountPaise)}</p>
               <p className="text-[11px] text-ink-500">
                 {data.callCount} calls
-                {data.callDuration ? ` · ${data.callDuration}` : ''}
+                {data.callDuration ? ` · earned ${data.callDuration}` : ''}
+                {data.callTotalDuration && data.callTotalDuration !== data.callDuration
+                  ? ` · total ${data.callTotalDuration}`
+                  : ''}
               </p>
             </div>
             <div>
@@ -747,11 +750,23 @@ function WeekSheetTab() {
       ),
     },
     {
-      key: 'callTime',
-      header: 'Call time',
+      key: 'callTimeEarned',
+      header: 'Earned time',
       align: 'right',
       render: (row) => (
-        <span className="font-mono text-xs text-ink-700">{row.callDuration || '00:00:00'}</span>
+        <span className="font-mono text-xs text-ink-700" title="Credited CALL earning duration">
+          {row.callDuration || '00:00:00'}
+        </span>
+      ),
+    },
+    {
+      key: 'callTimeTotal',
+      header: 'Total call time',
+      align: 'right',
+      render: (row) => (
+        <span className="font-mono text-xs text-ink-700" title="Full connected call duration">
+          {row.callTotalDuration || row.callDuration || '00:00:00'}
+        </span>
       ),
     },
     {
@@ -1041,9 +1056,15 @@ function WeekSheetTab() {
               <p className="font-medium">{fmtPaise(summary.totalCallAmountPaise)}</p>
             </div>
             <div>
-              <p className="text-xs text-ink-500">Call time</p>
+              <p className="text-xs text-ink-500">Earned time</p>
               <p className="font-medium font-mono text-sm">
                 {summary.totalCallDuration || '00:00:00'}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-ink-500">Total call time</p>
+              <p className="font-medium font-mono text-sm">
+                {summary.totalCallTotalDuration || summary.totalCallDuration || '00:00:00'}
               </p>
             </div>
             <div>
@@ -1204,11 +1225,23 @@ function HistoryTab() {
       ),
     },
     {
-      key: 'callTime',
-      header: 'Call time',
+      key: 'callTimeEarned',
+      header: 'Earned time',
       align: 'right',
       render: (row) => (
-        <span className="font-mono text-xs text-ink-700">{row.callDuration || '00:00:00'}</span>
+        <span className="font-mono text-xs text-ink-700" title="Credited CALL earning duration">
+          {row.callDuration || '00:00:00'}
+        </span>
+      ),
+    },
+    {
+      key: 'callTimeTotal',
+      header: 'Total call time',
+      align: 'right',
+      render: (row) => (
+        <span className="font-mono text-xs text-ink-700" title="Full connected call duration">
+          {row.callTotalDuration || row.callDuration || '00:00:00'}
+        </span>
       ),
     },
     {
