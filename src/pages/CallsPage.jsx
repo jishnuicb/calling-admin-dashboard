@@ -100,7 +100,22 @@ export function CallsPage() {
         </div>
       ),
     },
-    { key: 'status', header: 'Status', render: (row) => <StatusBadge status={row.status} /> },
+    {
+      key: 'status',
+      header: 'Status',
+      render: (row) => {
+        const noRingAck =
+          row.status !== 'RINGING' && !(row.ringAcked === true || row.ringAckAt);
+        return (
+          <div className="min-w-0">
+            <StatusBadge status={row.status} />
+            {noRingAck ? (
+              <p className="mt-0.5 text-[11px] text-ink-500">(no ring ack)</p>
+            ) : null}
+          </div>
+        );
+      },
+    },
     {
       key: 'ringAck',
       header: 'Ring ACK',
@@ -118,7 +133,13 @@ export function CallsPage() {
         if (row.status === 'RINGING') {
           return <Badge tone="warning">waiting</Badge>;
         }
-        return <Badge tone="neutral">no ack</Badge>;
+        // Websocket/FCM ring never ACKed — device did not confirm incoming ring.
+        return (
+          <div className="min-w-0">
+            <Badge tone="neutral">no ring ack</Badge>
+            <p className="mt-0.5 text-[11px] text-ink-500">ws/fcm</p>
+          </div>
+        );
       },
     },
     {
@@ -274,7 +295,7 @@ export function CallsPage() {
     <>
       <PageHeader
         title="Calls"
-        description="Every call session. Billing is elapsed seconds × the rate snapshotted at initiate, settled once when the call ends."
+        description="Every call session. Billing is elapsed seconds × the rate snapshotted at initiate, settled once when the call ends. Ring ACK = listener confirmed the ring (socket/HTTP); missing ACK is marked on Status and Ring ACK."
         actions={
           <Button variant="secondary" onClick={exportCsv}>
             <Download className="size-4" />

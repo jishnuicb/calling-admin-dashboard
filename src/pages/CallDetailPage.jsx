@@ -273,7 +273,10 @@ export function CallDetailPage() {
                   ) : call.status === 'RINGING' ? (
                     <Badge tone="warning">waiting</Badge>
                   ) : (
-                    <Badge tone="neutral">no ack</Badge>
+                    <span className="inline-flex flex-col gap-0.5">
+                      <Badge tone="neutral">no ring ack</Badge>
+                      <span className="text-xs text-ink-500">ws/fcm not confirmed</span>
+                    </span>
                   ),
               },
               {
