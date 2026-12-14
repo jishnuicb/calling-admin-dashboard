@@ -598,7 +598,7 @@ function WeekSheetTab() {
     mutationFn: ({ weekStart: ws, maxAmountRupees }) =>
       manualWeeklyPayoutsApi.bulkRollForward({ weekStart: ws, maxAmountRupees }),
     successMessage: (data) =>
-      `Rolled ${data?.succeeded || 0} of ${data?.requested || 0} (≤ ₹${data?.maxAmountRupees})`,
+      `Rolled ${data?.succeeded || 0} of ${data?.requested || 0} (< ₹${data?.maxAmountRupees})`,
     invalidate: [['manual-weekly-payouts'], ['earnings']],
   });
 
@@ -981,7 +981,7 @@ function WeekSheetTab() {
                 onClick={() => {
                   if (
                     !window.confirm(
-                      `Push all unpaid weekly-bank amounts ≤ ₹500 for week ${weekStart} to next week?`,
+                      `Push all unpaid weekly-bank amounts < ₹500 for week ${weekStart} to next week?`,
                     )
                   ) {
                     return;
@@ -989,7 +989,7 @@ function WeekSheetTab() {
                   bulkRoll.mutate({ weekStart, maxAmountRupees: 500 });
                 }}
               >
-                Push ≤ ₹500 → next week
+                Push &lt; ₹500 → next week
               </Button>
             )}
             {canWrite && (
@@ -1001,7 +1001,7 @@ function WeekSheetTab() {
                 onClick={() => {
                   if (
                     !window.confirm(
-                      `Push all unpaid weekly-bank amounts ≤ ₹1000 for week ${weekStart} to next week?`,
+                      `Push all unpaid weekly-bank amounts < ₹1000 for week ${weekStart} to next week?`,
                     )
                   ) {
                     return;
@@ -1009,7 +1009,7 @@ function WeekSheetTab() {
                   bulkRoll.mutate({ weekStart, maxAmountRupees: 1000 });
                 }}
               >
-                Push ≤ ₹1000 → next week
+                Push &lt; ₹1000 → next week
               </Button>
             )}
             <Button
