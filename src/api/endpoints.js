@@ -66,6 +66,8 @@ export const listenersApi = {
   closeReopen: (id, body) => post(`/admin/listeners/applications/${id}/close-reopen`, body),
   professionalVerify: (id) => post(`/admin/listeners/applications/${id}/professional-verify`),
   setAdminChecks: (id, body) => patch(`/admin/listeners/applications/${id}/admin-checks`, body),
+  setBonusPreference: (id, body) =>
+    put(`/admin/listeners/applications/${id}/bonus-preference`, body),
   revealBank: (id, body) => post(`/admin/listeners/applications/${id}/bank-details/reveal`, body),
   revealPhone: (id, body) => post(`/admin/listeners/applications/${id}/phone/reveal`, body),
   addNotes: (id, body) => post(`/admin/listeners/applications/${id}/notes`, body),

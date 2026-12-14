@@ -316,6 +316,7 @@ function SendTab() {
     audience: 'ALL',
     days: '7',
     batchSize: '100',
+    skip: '0',
     campaignKey: '',
     sortBy: 'CREATED',
     sortOrder: 'ASC',
@@ -344,6 +345,10 @@ function SendTab() {
 
       if (BATCHABLE_AUDIENCES.has(form.audience)) {
         payload.batchSize = Number(form.batchSize);
+        const skipValue = Number(form.skip);
+        if (form.skip !== '' && Number.isInteger(skipValue) && skipValue > 0) {
+          payload.skip = skipValue;
+        }
         if (form.campaignKey.trim()) {
           payload.campaignKey = form.campaignKey.trim();
         }
@@ -407,18 +412,24 @@ function SendTab() {
   const daysOk =
     form.days !== '' && Number.isInteger(daysValue) && daysValue >= 0 && daysValue <= 3650;
   const batchSizeValue = Number(form.batchSize);
+  const skipValue = Number(form.skip);
   const batchOk =
     !isBatchable ||
     (form.batchSize !== '' &&
       Number.isInteger(batchSizeValue) &&
       batchSizeValue >= 1 &&
       batchSizeValue <= 5000);
+  const skipOk =
+    !isBatchable ||
+    form.skip === '' ||
+    (Number.isInteger(skipValue) && skipValue >= 0 && skipValue <= 1_000_000);
 
   const canSend =
     (usingTemplate || (form.title.trim() && form.body.trim())) &&
     (form.audience !== 'SPECIFIC' || specificCount > 0) &&
     (!reengagement || daysOk) &&
-    batchOk;
+    batchOk &&
+    skipOk;
 
   return (
     <div className="grid gap-4 lg:grid-cols-3">
@@ -477,6 +488,19 @@ function SendTab() {
                   max={5000}
                   value={form.batchSize}
                   onChange={(e) => setForm({ ...form, batchSize: e.target.value })}
+                />
+              </Field>
+              <Field
+                label="Skip"
+                hint="Skip the first N users in the sorted pool (e.g. 150 if you already notified 150). Then this batch starts after them."
+              >
+                <Input
+                  type="number"
+                  min={0}
+                  max={1000000}
+                  value={form.skip}
+                  onChange={(e) => setForm({ ...form, skip: e.target.value })}
+                  placeholder="0"
                 />
               </Field>
               <Field
@@ -659,6 +683,9 @@ function SendTab() {
                   {result.poolSize != null ? ` of ${result.poolSize} in pool` : ''}
                   {result.skippedAlreadySent
                     ? ` · skipped ${result.skippedAlreadySent} already notified`
+                    : ''}
+                  {result.skip > 0 || result.skippedOffset > 0
+                    ? ` · offset skip ${result.skip ?? result.skippedOffset}`
                     : ''}
                   {result.remaining != null ? ` · ${result.remaining} remaining` : ''}
                 </p>

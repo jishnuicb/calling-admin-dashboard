@@ -610,11 +610,23 @@ export function ListenerDetailPage() {
   const [decryptKey, setDecryptKey] = useState('');
   const [revealedApp, setRevealedApp] = useState(null);
   const [panInput, setPanInput] = useState('');
+  const [bonusPrefDraft, setBonusPrefDraft] = useState('');
 
   const { data: application, isLoading, error, refetch } = useQuery({
     queryKey: qk.listener(id),
     queryFn: () => listenersApi.get(id),
   });
+
+  useEffect(() => {
+    const pref =
+      application?.activityBonusPreference?.status?.preference ||
+      application?.activityBonusPreference?.status?.effectivePreference ||
+      '';
+    setBonusPrefDraft(pref || '');
+  }, [
+    application?.activityBonusPreference?.status?.preference,
+    application?.activityBonusPreference?.status?.effectivePreference,
+  ]);
 
   const keyStatus = useQuery({
     queryKey: ['security', 'sensitive-key'],
@@ -672,6 +684,15 @@ export function ListenerDetailPage() {
     mutationFn: (requiresApproval) =>
       listenersApi.updateDailyPayoutSettings(id, { requiresApproval }),
     successMessage: 'Daily payout approval setting updated',
+    invalidate: [qk.listener(id), ['listeners']],
+  });
+
+  const setBonusPreference = useApiMutation({
+    mutationFn: (preference) => listenersApi.setBonusPreference(id, { preference }),
+    successMessage: (data) =>
+      data?.unchanged
+        ? 'Bonus preference unchanged'
+        : `Bonus preference set to ${data?.preference || 'updated'}`,
     invalidate: [qk.listener(id), ['listeners']],
   });
 
@@ -1179,7 +1200,58 @@ export function ListenerDetailPage() {
                     application.activityBonusPreference?.status || {};
                   const track =
                     pref.preference || pref.effectivePreference || null;
-                  if (!track) return 'Not selected';
+                  const windowOpen = Boolean(pref.mondayChangeWindowOpen);
+                  const canEditPref =
+                    status === 'APPROVED' &&
+                    can(P.LISTENERS_APPROVE) &&
+                    windowOpen;
+                  if (canEditPref) {
+                    return (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <select
+                          className="rounded-md border border-ink-200 bg-white px-2 py-1 text-sm"
+                          value={bonusPrefDraft || ''}
+                          onChange={(e) => setBonusPrefDraft(e.target.value)}
+                        >
+                          <option value="">Select…</option>
+                          {(pref.options || ['WEEKLY', 'DAILY']).map((opt) => (
+                            <option key={opt} value={opt}>
+                              {titleCase(opt)}
+                            </option>
+                          ))}
+                        </select>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          disabled={
+                            !bonusPrefDraft ||
+                            setBonusPreference.isPending ||
+                            bonusPrefDraft === pref.preference
+                          }
+                          onClick={() => setBonusPreference.mutate(bonusPrefDraft)}
+                        >
+                          Save
+                        </Button>
+                        <span className="text-xs text-ink-500">
+                          Mon {pref.mondayChangeWindowStartIst || '12:15'}–
+                          {pref.mondayChangeWindowEndIst || '18:00'} IST
+                        </span>
+                      </div>
+                    );
+                  }
+                  if (!track) {
+                    return (
+                      <span className="text-ink-500">
+                        Not selected
+                        {status === 'APPROVED' ? (
+                          <span className="ml-1 text-xs">
+                            (edit Mon {pref.mondayChangeWindowStartIst || '12:15'}–
+                            {pref.mondayChangeWindowEndIst || '18:00'} IST)
+                          </span>
+                        ) : null}
+                      </span>
+                    );
+                  }
                   return (
                     <span className="inline-flex flex-wrap items-center gap-1.5">
                       <Badge tone={track === 'WEEKLY' ? 'success' : 'warning'}>
@@ -1192,9 +1264,16 @@ export function ListenerDetailPage() {
                             effective {titleCase(pref.effectivePreference)}
                           </span>
                         )}
+                      {status === 'APPROVED' && !windowOpen ? (
+                        <span className="text-xs text-ink-500">
+                          (edit Mon {pref.mondayChangeWindowStartIst || '12:15'}–
+                          {pref.mondayChangeWindowEndIst || '18:00'} IST)
+                        </span>
+                      ) : null}
                     </span>
                   );
                 })(),
+                full: true,
               },
               {
                 label: 'Preference source',
