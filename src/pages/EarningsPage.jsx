@@ -99,6 +99,7 @@ export function EarningsPage() {
   const table = useTableState({
     status: '',
     listenerUserId: '',
+    callSessionId: '',
     from: '',
     to: '',
   });
@@ -226,6 +227,14 @@ export function EarningsPage() {
             <Input
               value={table.filters.listenerUserId}
               onChange={(e) => table.setFilter('listenerUserId', e.target.value)}
+              placeholder="UUID"
+              className="font-mono text-xs"
+            />
+          </Field>
+          <Field label="Call session id">
+            <Input
+              value={table.filters.callSessionId}
+              onChange={(e) => table.setFilter('callSessionId', e.target.value)}
               placeholder="UUID"
               className="font-mono text-xs"
             />

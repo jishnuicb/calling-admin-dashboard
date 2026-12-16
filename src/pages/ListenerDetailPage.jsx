@@ -1198,8 +1198,9 @@ export function ListenerDetailPage() {
                 value: (() => {
                   const pref =
                     application.activityBonusPreference?.status || {};
-                  const track =
-                    pref.preference || pref.effectivePreference || null;
+                  // Stored choice only — never show soft effectivePreference as the badge
+                  // (that made unset look like "Daily" while the app still showed the popup).
+                  const track = pref.preference || null;
                   const windowOpen = Boolean(pref.mondayChangeWindowOpen);
                   const canEditPref =
                     status === 'APPROVED' &&
@@ -1243,10 +1244,16 @@ export function ListenerDetailPage() {
                     return (
                       <span className="text-ink-500">
                         Not selected
+                        {pref.effectivePreference ? (
+                          <span className="ml-1 text-xs">
+                            (soft default {titleCase(pref.effectivePreference)} for
+                            bonuses)
+                          </span>
+                        ) : null}
                         {status === 'APPROVED' ? (
                           <span className="ml-1 text-xs">
-                            (edit Mon {pref.mondayChangeWindowStartIst || '12:15'}–
-                            {pref.mondayChangeWindowEndIst || '18:00'} IST)
+                            — edit Mon {pref.mondayChangeWindowStartIst || '12:15'}–
+                            {pref.mondayChangeWindowEndIst || '18:00'} IST
                           </span>
                         ) : null}
                       </span>
@@ -1257,13 +1264,6 @@ export function ListenerDetailPage() {
                       <Badge tone={track === 'WEEKLY' ? 'success' : 'warning'}>
                         {titleCase(track)}
                       </Badge>
-                      {pref.effectivePreference &&
-                        pref.preference &&
-                        pref.effectivePreference !== pref.preference && (
-                          <span className="text-xs text-ink-500">
-                            effective {titleCase(pref.effectivePreference)}
-                          </span>
-                        )}
                       {status === 'APPROVED' && !windowOpen ? (
                         <span className="text-xs text-ink-500">
                           (edit Mon {pref.mondayChangeWindowStartIst || '12:15'}–
