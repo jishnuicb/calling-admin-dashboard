@@ -31,6 +31,18 @@ const parseIpList = (value) =>
     .filter(Boolean);
 
 const isHoneypotIpsKey = (key) => key === 'security.otpHoneypot.ips';
+const isDeferredDebitUserIdsKey = (key) => key === 'call.billing.deferredDebitUserIds';
+
+/** Split comma / newline / whitespace-separated userId lists. */
+const parseUserIdList = (value) => {
+  if (Array.isArray(value)) {
+    return [...new Set(value.map((id) => String(id).trim()).filter(Boolean))];
+  }
+  return String(value ?? '')
+    .split(/[\s,]+/)
+    .map((id) => id.trim())
+    .filter(Boolean);
+};
 
 /**
  * Human-readable context for each runtime setting.
@@ -57,6 +69,12 @@ const CONFIG_META = {
     label: 'Minimum balance to start a call',
     unit: 'tokens',
     note: 'Callers below this cannot initiate. Prevents a call that would end almost immediately.',
+    group: 'Calling',
+  },
+  'call.billing.deferredDebitUserIds': {
+    label: 'Deferred wallet debit (caller userIds)',
+    unit: 'userIds',
+    note: 'Allowlisted callers only: no mid-call soft-flush / 1s call:balance TICK. Fair talk time still pauses on network grace; wallet settles once at call end. Mid-call top-up still emits call:balance (TOP_UP). Empty = everyone uses standard mid-call debit. Paste caller UUIDs (comma or newline). Max 500. Pinned per call at initiate.',
     group: 'Calling',
   },
   'wallet.lowBalanceAlertTokens': {
@@ -1371,17 +1389,27 @@ function EditConfigModal({ entry, onClose }) {
   const isBoolean = typeof entry.value === 'boolean' || entry.type === 'boolean';
   // Some settings are genuinely textual (the default discovery language), so the
   // editor cannot assume a number - coercing one would save NaN.
-  const isText = !isBoolean && (typeof entry.value === 'string' || entry.type === 'string');
+  const isDeferredDebitUserIds = isDeferredDebitUserIdsKey(entry.key);
+  const isText =
+    !isBoolean &&
+    !isDeferredDebitUserIds &&
+    (typeof entry.value === 'string' || entry.type === 'string');
   const isDeliveryMode = entry.key === 'otp.whatsapp.deliveryMode';
   const isFirstPaymentBonusMode = entry.key === 'payment.firstPaymentBonus.mode';
   const isSelectEnum = isDeliveryMode || isFirstPaymentBonusMode;
   const isHoneypotIps = isHoneypotIpsKey(entry.key);
-  const [value, setValue] = useState(entry.value);
+  const [value, setValue] = useState(
+    isDeferredDebitUserIds
+      ? parseUserIdList(entry.value).join('\n')
+      : entry.value,
+  );
   const [description, setDescription] = useState(entry.description || '');
   const honeypotIpCount = isHoneypotIps ? parseIpList(value).length : 0;
+  const deferredUserIdCount = isDeferredDebitUserIds ? parseUserIdList(value).length : 0;
 
   const coercedValue = () => {
     if (isBoolean) return Boolean(value);
+    if (isDeferredDebitUserIds) return parseUserIdList(value);
     if (isText || isSelectEnum) return String(value);
     return Number(value);
   };
@@ -1401,7 +1429,9 @@ function EditConfigModal({ entry, onClose }) {
   });
 
   const meta = CONFIG_META[entry.key] || {};
-  const changed = String(value) !== String(entry.value);
+  const changed = isDeferredDebitUserIds
+    ? parseUserIdList(value).join(',') !== parseUserIdList(entry.value).join(',')
+    : String(value) !== String(entry.value);
 
   return (
     <Modal
@@ -1409,7 +1439,7 @@ function EditConfigModal({ entry, onClose }) {
       onClose={onClose}
       title={meta.label || entry.key}
       description={entry.key}
-      size={isHoneypotIps ? 'lg' : 'md'}
+      size={isHoneypotIps || isDeferredDebitUserIds ? 'lg' : 'md'}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -1471,6 +1501,21 @@ function EditConfigModal({ entry, onClose }) {
               placeholder={'183.83.1.1\n17.94.205.162'}
             />
           </Field>
+        ) : isDeferredDebitUserIds ? (
+          <Field
+            label="Caller userIds"
+            required
+            hint={`${deferredUserIdCount} userId${deferredUserIdCount === 1 ? '' : 's'} · comma or newline separated. Max 500.`}
+          >
+            <Textarea
+              autoFocus
+              rows={12}
+              className="font-mono text-xs leading-relaxed"
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              placeholder={'uuid-caller-1\nuuid-caller-2'}
+            />
+          </Field>
         ) : (
           <Field label="Value" required hint={meta.unit}>
             <Input
@@ -1498,6 +1543,13 @@ function EditConfigModal({ entry, onClose }) {
                 Updating honeypot list:{' '}
                 <span className="font-medium text-ink-900">
                   {parseIpList(entry.value).length} → {honeypotIpCount} IPs
+                </span>
+              </p>
+            ) : isDeferredDebitUserIds ? (
+              <p className="text-ink-600">
+                Updating deferred-debit callers:{' '}
+                <span className="font-medium text-ink-900">
+                  {parseUserIdList(entry.value).length} → {deferredUserIdCount} userIds
                 </span>
               </p>
             ) : (
@@ -1581,7 +1633,11 @@ export function ConfigPage() {
               const meta = CONFIG_META[entry.key] || {};
               const isBoolean = typeof entry.value === 'boolean';
               const isHoneypotIps = isHoneypotIpsKey(entry.key);
+              const isDeferredDebitUserIds = isDeferredDebitUserIdsKey(entry.key);
               const honeypotIps = isHoneypotIps ? parseIpList(entry.value) : [];
+              const deferredUserIds = isDeferredDebitUserIds
+                ? parseUserIdList(entry.value)
+                : [];
 
               return (
                 <div
@@ -1624,10 +1680,38 @@ export function ConfigPage() {
                         </div>
                       </div>
                     )}
+
+                    {isDeferredDebitUserIds && (
+                      <div className="mt-2 min-w-0 max-w-full">
+                        <div className="mb-1.5 flex flex-wrap items-center gap-2">
+                          <Badge tone="neutral">
+                            {deferredUserIds.length} userId
+                            {deferredUserIds.length === 1 ? '' : 's'}
+                          </Badge>
+                        </div>
+                        <div className="max-h-48 overflow-y-auto rounded-lg border border-ink-100 bg-ink-50/60 p-2">
+                          <div className="flex flex-wrap gap-1.5">
+                            {deferredUserIds.map((id, index) => (
+                              <code
+                                key={`${id}-${index}`}
+                                className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-ink-700 ring-1 ring-ink-100"
+                              >
+                                {id}
+                              </code>
+                            ))}
+                            {!deferredUserIds.length && (
+                              <span className="text-xs text-ink-400">
+                                Empty — all callers use standard mid-call debit
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex shrink-0 items-center gap-3">
-                    {!isHoneypotIps && (
+                    {!isHoneypotIps && !isDeferredDebitUserIds && (
                       <div className="max-w-xs text-right">
                         {isBoolean ? (
                           <Badge tone={entry.value ? 'success' : 'neutral'}>
