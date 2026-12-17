@@ -44,6 +44,7 @@ export const usersApi = {
   generateBackupOtp: (id) => post(`/admin/users/${id}/backup-otp/generate`),
   sendOtp: (id) => post(`/admin/users/${id}/otp/send`),
   setPaymentMarket: (id, body) => put(`/admin/users/${id}/payment-market`, body),
+  setCallBillingMode: (id, body) => put(`/admin/users/${id}/call-billing-mode`, body),
 };
 
 // --- Listener applications --------------------------------------------------

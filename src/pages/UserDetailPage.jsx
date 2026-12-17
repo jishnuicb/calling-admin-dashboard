@@ -73,6 +73,65 @@ function paymentMarketLabel(market) {
   return 'Not set';
 }
 
+function callBillingModeLabel(mode) {
+  if (mode === 'DEFERRED_DEBIT') return 'Deferred debit (settle at end)';
+  return 'Standard (mid-call debit)';
+}
+
+function CallBillingModeCard({ user }) {
+  const { can } = useAuth();
+  const canWrite = can(P.USERS_WRITE);
+  const [mode, setMode] = useState(user.callBillingMode || 'STANDARD');
+
+  useEffect(() => {
+    setMode(user.callBillingMode || 'STANDARD');
+  }, [user.callBillingMode, user.id]);
+
+  const save = useApiMutation({
+    mutationFn: () =>
+      usersApi.setCallBillingMode(user.id, {
+        callBillingMode: mode,
+      }),
+    successMessage: 'Call billing mode updated',
+    invalidate: [qk.user(user.id), ['users']],
+  });
+
+  const dirty = (user.callBillingMode || 'STANDARD') !== mode;
+
+  return (
+    <Card
+      title="Call billing mode"
+      description="How this caller’s wallet is charged during calls. Default for everyone is Standard. Deferred settles once at hangup (FE local timer)."
+    >
+      <div className="flex flex-wrap items-end gap-3">
+        <Field label="Billing method" className="min-w-[260px]">
+          <Select
+            value={mode}
+            disabled={!canWrite || user.status === 'DELETED'}
+            onChange={(e) => setMode(e.target.value)}
+          >
+            <option value="STANDARD">Standard — mid-call debit (default)</option>
+            <option value="DEFERRED_DEBIT">Deferred debit — settle at end</option>
+          </Select>
+        </Field>
+        {canWrite && user.status !== 'DELETED' ? (
+          <Button onClick={() => save.mutate()} loading={save.isPending} disabled={!dirty}>
+            Save
+          </Button>
+        ) : null}
+      </div>
+      <p className="mt-2 text-xs text-ink-500">
+        Current:{' '}
+        <span className="font-medium text-ink-700">
+          {callBillingModeLabel(user.callBillingMode)}
+        </span>
+        . Applies to new calls only (pinned at initiate).
+      </p>
+      {save.error ? <ErrorState error={save.error} compact /> : null}
+    </Card>
+  );
+}
+
 function PaymentMarketCard({ user }) {
   const { can } = useAuth();
   const canWrite = can(P.USERS_WRITE);
@@ -777,6 +836,7 @@ export function UserDetailPage() {
           </Card>
         )}
 
+        <CallBillingModeCard user={user} />
         <PaymentMarketCard user={user} />
         <GenderCard user={user} />
 
@@ -809,6 +869,10 @@ export function UserDetailPage() {
               {
                 label: 'Payment market',
                 value: paymentMarketLabel(user.paymentMarketPreference),
+              },
+              {
+                label: 'Call billing mode',
+                value: callBillingModeLabel(user.callBillingMode),
               },
               { label: 'Gender', value: titleCase(user.gender) },
               { label: 'Country', value: user.country },

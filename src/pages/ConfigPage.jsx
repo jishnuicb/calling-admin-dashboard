@@ -72,9 +72,9 @@ const CONFIG_META = {
     group: 'Calling',
   },
   'call.billing.deferredDebitUserIds': {
-    label: 'Deferred wallet debit (caller userIds)',
+    label: 'Deferred wallet debit (legacy allowlist)',
     unit: 'userIds',
-    note: 'Allowlisted callers only: no mid-call soft-flush / 1s call:balance TICK. Fair talk time still pauses on network grace; wallet settles once at call end. Mid-call top-up still emits call:balance (TOP_UP). Empty = everyone uses standard mid-call debit. Paste caller UUIDs (comma or newline). Max 500. Pinned per call at initiate.',
+    note: 'Legacy fallback only. Prefer User detail → Call billing mode (STANDARD | DEFERRED_DEBIT). This list still ORs with the per-user flag. Empty + STANDARD on user = mid-call debit for everyone.',
     group: 'Calling',
   },
   'wallet.lowBalanceAlertTokens': {

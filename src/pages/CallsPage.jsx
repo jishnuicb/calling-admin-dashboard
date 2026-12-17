@@ -117,6 +117,16 @@ export function CallsPage() {
       },
     },
     {
+      key: 'billingMethod',
+      header: 'Method',
+      render: (row) =>
+        row.deferredWalletDebit ? (
+          <Badge tone="info">deferred</Badge>
+        ) : (
+          <Badge tone="neutral">standard</Badge>
+        ),
+    },
+    {
       key: 'ringAck',
       header: 'Ring ACK',
       render: (row) => {

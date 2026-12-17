@@ -232,6 +232,14 @@ export function CallDetailPage() {
           <DescList
             items={[
               { label: 'Status', value: <StatusBadge status={call.status} /> },
+              {
+                label: 'Billing method',
+                value: call.deferredWalletDebit ? (
+                  <Badge tone="info">Deferred debit (settle at end)</Badge>
+                ) : (
+                  <Badge tone="neutral">Standard (mid-call debit)</Badge>
+                ),
+              },
               { label: 'Call type', value: <Badge tone="brand">{call.callType}</Badge> },
               { label: 'Session id', value: call.callSessionId || call.id, mono: true },
               { label: 'Channel', value: call.channelName, mono: true },
