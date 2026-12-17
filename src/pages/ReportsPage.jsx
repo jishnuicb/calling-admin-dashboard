@@ -27,6 +27,27 @@ import { useToast } from '../components/ui/Toast';
 import { slicePage, useTableState } from '../hooks/useTableState';
 import { fmtMoney, fmtNumber, titleCase } from '../lib/format';
 
+/** Calendar date `YYYY-MM-DD` in Asia/Kolkata (for `<input type="date">`). */
+const todayIstYmd = () =>
+  new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+
+/** Shift an IST `YYYY-MM-DD` by whole calendar days (keeps Asia/Kolkata day). */
+const shiftIstYmd = (ymd, deltaDays) => {
+  const base = new Date(`${ymd}T12:00:00+05:30`);
+  base.setTime(base.getTime() + deltaDays * 24 * 60 * 60 * 1000);
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(base);
+};
+
 /**
  * Generic report runner.
  *
@@ -119,7 +140,17 @@ export function ReportsPage() {
               <li key={t.type}>
                 <button
                   type="button"
-                  onClick={() => setSelected(t.type)}
+                  onClick={() => {
+                    setSelected(t.type);
+                    const today = todayIstYmd();
+                    if (t.type === 'payout-vs-revenue') {
+                      // Default: today’s IST calendar day.
+                      setRange({ from: today, to: today });
+                    } else if (t.type === 'daily-signups') {
+                      // Default: exactly one week before today → today (IST).
+                      setRange({ from: shiftIstYmd(today, -7), to: today });
+                    }
+                  }}
                   className={`w-full rounded-lg px-3 py-2 text-left transition ${
                     selected === t.type
                       ? 'bg-brand-50 text-brand-800'
@@ -140,7 +171,16 @@ export function ReportsPage() {
         </Card>
 
         <div className="space-y-4 lg:col-span-3">
-          <Card title="Date range" description="Leave both blank to report over all time.">
+          <Card
+            title="Date range"
+            description={
+              selected === 'daily-signups'
+                ? 'Defaults to last 7 days through today (IST). Clear both for all time.'
+                : selected === 'payout-vs-revenue'
+                  ? 'Defaults to today’s date (IST). Clear both for all time.'
+                  : 'Leave both blank to report over all time.'
+            }
+          >
             <div className="flex flex-wrap items-end gap-3">
               <Field label="From" className="w-40">
                 <Input
