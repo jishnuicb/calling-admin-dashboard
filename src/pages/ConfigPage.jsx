@@ -1409,7 +1409,8 @@ function EditConfigModal({ entry, onClose }) {
 
   const coercedValue = () => {
     if (isBoolean) return Boolean(value);
-    if (isDeferredDebitUserIds) return parseUserIdList(value);
+    // Send JSON string of the full UUID list — survives proxies and always stores many IDs.
+    if (isDeferredDebitUserIds) return JSON.stringify(parseUserIdList(value));
     if (isText || isSelectEnum) return String(value);
     return Number(value);
   };
@@ -1503,9 +1504,9 @@ function EditConfigModal({ entry, onClose }) {
           </Field>
         ) : isDeferredDebitUserIds ? (
           <Field
-            label="Caller userIds"
+            label="Caller userIds (full list)"
             required
-            hint={`${deferredUserIdCount} userId${deferredUserIdCount === 1 ? '' : 's'} · comma or newline separated. Max 500.`}
+            hint={`${deferredUserIdCount} userId${deferredUserIdCount === 1 ? '' : 's'} · one UUID per line (or comma-separated). Paste ALL ids when saving — the list replaces the previous value, it does not append. Max 500.`}
           >
             <Textarea
               autoFocus
@@ -1513,7 +1514,7 @@ function EditConfigModal({ entry, onClose }) {
               className="font-mono text-xs leading-relaxed"
               value={value}
               onChange={(e) => setValue(e.target.value)}
-              placeholder={'uuid-caller-1\nuuid-caller-2'}
+              placeholder={'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx\nyyyyyyyy-yyyy-yyyy-yyyy-yyyyyyyyyyyy'}
             />
           </Field>
         ) : (
