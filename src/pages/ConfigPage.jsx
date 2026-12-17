@@ -74,7 +74,12 @@ const CONFIG_META = {
   'call.billing.deferredDebitUserIds': {
     label: 'Deferred wallet debit (legacy allowlist)',
     unit: 'userIds',
-    note: 'Legacy fallback only. Prefer User detail → Call billing mode (STANDARD | DEFERRED_DEBIT). This list still ORs with the per-user flag. Empty + STANDARD on user = mid-call debit for everyone.',
+    note: 'Legacy fallback only. Prefer User detail → Call billing mode, or “New users default to end debit” below. This list still ORs with the per-user flag. Empty + STANDARD on user = mid-call debit.',
+    group: 'Calling',
+  },
+  'call.billing.newUserDefaultDeferredDebit': {
+    label: 'New users default to end debit',
+    note: 'When ON, only accounts created after this switch get Deferred debit (settle at end). Existing users are never changed. Flip OFF later and new signups go back to Standard; already-deferred users keep their mode unless you edit them on User detail.',
     group: 'Calling',
   },
   'wallet.lowBalanceAlertTokens': {

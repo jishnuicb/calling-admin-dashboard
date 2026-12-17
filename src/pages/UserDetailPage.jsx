@@ -101,7 +101,7 @@ function CallBillingModeCard({ user }) {
   return (
     <Card
       title="Call billing mode"
-      description="How this caller’s wallet is charged during calls. Default for everyone is Standard. Deferred settles once at hangup (FE local timer)."
+      description="How this caller’s wallet is charged during calls. Standard = mid-call debit. Deferred settles once at hangup. New signups can default to Deferred via Config → New users default to end debit (existing users never auto-changed)."
     >
       <div className="flex flex-wrap items-end gap-3">
         <Field label="Billing method" className="min-w-[260px]">
