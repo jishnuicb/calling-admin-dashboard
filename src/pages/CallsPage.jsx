@@ -235,12 +235,17 @@ export function CallsPage() {
             tone={
               row.endReason === 'INSUFFICIENT_BALANCE' ||
               row.endReason === 'BILLING_SAFETY_TERMINATED' ||
-              String(row.endReason).includes('NETWORK')
+              String(row.endReason).includes('NETWORK') ||
+              String(row.endReason).includes('AGORA')
                 ? 'warning'
                 : 'neutral'
             }
           >
-            {row.endReason.replace(/_/g, ' ').toLowerCase()}
+            {row.endReason === 'CALLER_AGORA_DISCONNECT_TIMEOUT'
+              ? 'server ended — caller left agora'
+              : row.endReason === 'LISTENER_AGORA_DISCONNECT_TIMEOUT'
+                ? 'server ended — listener left agora'
+                : row.endReason.replace(/_/g, ' ').toLowerCase()}
           </Badge>
         ) : (
           <span className="text-ink-400">—</span>

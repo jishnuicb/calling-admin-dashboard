@@ -302,12 +302,17 @@ export function CallDetailPage() {
                     tone={
                       call.endReason === 'INSUFFICIENT_BALANCE' ||
                       call.endReason === 'BILLING_SAFETY_TERMINATED' ||
-                      call.endReason?.includes('NETWORK')
+                      call.endReason?.includes('NETWORK') ||
+                      call.endReason?.includes('AGORA')
                         ? 'warning'
                         : 'neutral'
                     }
                   >
-                    {call.endReason.replace(/_/g, ' ').toLowerCase()}
+                    {call.endReason === 'CALLER_AGORA_DISCONNECT_TIMEOUT'
+                      ? 'server ended — caller left agora'
+                      : call.endReason === 'LISTENER_AGORA_DISCONNECT_TIMEOUT'
+                        ? 'server ended — listener left agora'
+                        : call.endReason.replace(/_/g, ' ').toLowerCase()}
                   </Badge>
                 ) : null,
               },
