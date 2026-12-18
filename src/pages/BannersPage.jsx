@@ -136,6 +136,7 @@ function BannerFormModal({ open, onClose, banner }) {
     description: '',
     image: '',
     link: '',
+    whatsapp_link: '',
     page_route: '',
     audience: 'BOTH',
     startAt: '',
@@ -156,6 +157,7 @@ function BannerFormModal({ open, onClose, banner }) {
         description: banner.description || '',
         image: banner.image || '',
         link: banner.link || '',
+        whatsapp_link: banner.whatsapp_link || '',
         page_route: banner.page_route || '',
         audience: banner.audience || 'BOTH',
         startAt: toLocalInput(banner.startAtLocal || banner.startAt),
@@ -170,6 +172,7 @@ function BannerFormModal({ open, onClose, banner }) {
         description: '',
         image: '',
         link: '',
+        whatsapp_link: '',
         page_route: '',
         audience: 'BOTH',
         startAt: '',
@@ -188,6 +191,7 @@ function BannerFormModal({ open, onClose, banner }) {
         description: form.description.trim(),
         image: form.image.trim() || null,
         link: form.link.trim() || null,
+        whatsapp_link: form.whatsapp_link.trim() || null,
         page_route: form.page_route.trim() || null,
         audience: form.audience || 'BOTH',
         startAt: form.startAt,
@@ -314,6 +318,18 @@ function BannerFormModal({ open, onClose, banner }) {
             maxLength={1000}
             placeholder="https://…"
             onChange={(e) => setForm((f) => ({ ...f, link: e.target.value }))}
+          />
+        </Field>
+        <Field
+          label="WhatsApp link"
+          hint="Optional. WhatsApp URL (e.g. https://wa.me/91…). Sent as whatsapp_link; whatsapp_link_enabled is true when set."
+        >
+          <Input
+            type="url"
+            value={form.whatsapp_link}
+            maxLength={1000}
+            placeholder="https://wa.me/…"
+            onChange={(e) => setForm((f) => ({ ...f, whatsapp_link: e.target.value }))}
           />
         </Field>
         <Field
@@ -464,6 +480,24 @@ export function BannersPage() {
             title={row.link}
           >
             {row.link}
+          </a>
+        ) : (
+          <span className="text-xs text-ink-400">—</span>
+        ),
+    },
+    {
+      key: 'whatsapp_link',
+      header: 'WhatsApp',
+      render: (row) =>
+        row.whatsapp_link_enabled || row.whatsapp_link ? (
+          <a
+            href={row.whatsapp_link}
+            target="_blank"
+            rel="noreferrer"
+            className="max-w-[10rem] truncate text-xs text-emerald-700 hover:underline"
+            title={row.whatsapp_link}
+          >
+            {row.whatsapp_link}
           </a>
         ) : (
           <span className="text-xs text-ink-400">—</span>
