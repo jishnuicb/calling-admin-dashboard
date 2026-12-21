@@ -78,6 +78,65 @@ function callBillingModeLabel(mode) {
   return 'Standard (mid-call debit)';
 }
 
+function agoraConnectModeLabel(mode) {
+  if (mode === 'WEBHOOK') return 'Webhook — billing after Agora join';
+  return 'Legacy — billing on accept';
+}
+
+function AgoraConnectModeCard({ user }) {
+  const { can } = useAuth();
+  const canWrite = can(P.USERS_WRITE);
+  const [mode, setMode] = useState(user.agoraConnectMode || 'LEGACY');
+
+  useEffect(() => {
+    setMode(user.agoraConnectMode || 'LEGACY');
+  }, [user.agoraConnectMode, user.id]);
+
+  const save = useApiMutation({
+    mutationFn: () =>
+      usersApi.setAgoraConnectMode(user.id, {
+        agoraConnectMode: mode,
+      }),
+    successMessage: 'Agora connect mode updated',
+    invalidate: [qk.user(user.id), ['users']],
+  });
+
+  const dirty = (user.agoraConnectMode || 'LEGACY') !== mode;
+
+  return (
+    <Card
+      title="Agora connect mode"
+      description="How this caller’s calls start billing. Legacy = on accept (current apps). Webhook = after Agora NCS join — only enable when caller and listener apps support minimal accept + post-connect / call:accepted after connect."
+    >
+      <div className="flex flex-wrap items-end gap-3">
+        <Field label="Connect method" className="min-w-[280px]">
+          <Select
+            value={mode}
+            disabled={!canWrite || user.status === 'DELETED'}
+            onChange={(e) => setMode(e.target.value)}
+          >
+            <option value="LEGACY">Legacy — billing on accept (default)</option>
+            <option value="WEBHOOK">Webhook — billing after Agora join</option>
+          </Select>
+        </Field>
+        {canWrite && user.status !== 'DELETED' ? (
+          <Button onClick={() => save.mutate()} loading={save.isPending} disabled={!dirty}>
+            Save
+          </Button>
+        ) : null}
+      </div>
+      <p className="mt-2 text-xs text-ink-500">
+        Current:{' '}
+        <span className="font-medium text-ink-700">
+          {agoraConnectModeLabel(user.agoraConnectMode)}
+        </span>
+        . Applies to new calls only when this user is the caller (pinned at initiate).
+      </p>
+      {save.error ? <ErrorState error={save.error} compact /> : null}
+    </Card>
+  );
+}
+
 function CallBillingModeCard({ user }) {
   const { can } = useAuth();
   const canWrite = can(P.USERS_WRITE);
@@ -837,6 +896,7 @@ export function UserDetailPage() {
         )}
 
         <CallBillingModeCard user={user} />
+        <AgoraConnectModeCard user={user} />
         <PaymentMarketCard user={user} />
         <GenderCard user={user} />
 
@@ -873,6 +933,10 @@ export function UserDetailPage() {
               {
                 label: 'Call billing mode',
                 value: callBillingModeLabel(user.callBillingMode),
+              },
+              {
+                label: 'Agora connect mode',
+                value: agoraConnectModeLabel(user.agoraConnectMode),
               },
               { label: 'Gender', value: titleCase(user.gender) },
               { label: 'Country', value: user.country },

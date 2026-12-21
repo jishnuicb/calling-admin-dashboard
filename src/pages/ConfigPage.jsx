@@ -31,7 +31,9 @@ const parseIpList = (value) =>
     .filter(Boolean);
 
 const isHoneypotIpsKey = (key) => key === 'security.otpHoneypot.ips';
-const isDeferredDebitUserIdsKey = (key) => key === 'call.billing.deferredDebitUserIds';
+const isDeferredDebitUserIdsKey = (key) =>
+  key === 'call.billing.deferredDebitUserIds' ||
+  key === 'call.agoraConnect.webhookCallerUserIds';
 
 /** Split comma / newline / whitespace-separated userId lists. */
 const parseUserIdList = (value) => {
@@ -80,6 +82,17 @@ const CONFIG_META = {
   'call.billing.newUserDefaultDeferredDebit': {
     label: 'New users default to end debit',
     note: 'When ON, only accounts created after this switch get Deferred debit (settle at end). Existing users are never changed. Flip OFF later and new signups go back to Standard; already-deferred users keep their mode unless you edit them on User detail.',
+    group: 'Calling',
+  },
+  'call.agoraConnect.webhookCallerUserIds': {
+    label: 'Agora webhook connect (legacy allowlist)',
+    unit: 'userIds',
+    note: 'Legacy fallback. Prefer User detail → Agora connect mode. This list still ORs with the per-user WEBHOOK flag. Empty + LEGACY on user = billing on accept.',
+    group: 'Calling',
+  },
+  'call.agoraConnect.webhookForAll': {
+    label: 'Agora webhook connect for all callers',
+    note: 'When ON, every new call uses webhook connect mode. Prefer per-user on User detail. Only turn on after FE supports it.',
     group: 'Calling',
   },
   'wallet.lowBalanceAlertTokens': {
