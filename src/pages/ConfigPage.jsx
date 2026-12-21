@@ -30,19 +30,24 @@ const parseIpList = (value) =>
     .map((ip) => ip.trim())
     .filter(Boolean);
 
-const isHoneypotIpsKey = (key) => key === 'security.otpHoneypot.ips';
-const isDeferredDebitUserIdsKey = (key) => key === 'call.billing.deferredDebitUserIds';
-
-/** Split comma / newline / whitespace-separated userId lists. */
+/** UserId allowlists (deferred debit / LiveKit): JSON array or comma/newline list. */
 const parseUserIdList = (value) => {
   if (Array.isArray(value)) {
-    return [...new Set(value.map((id) => String(id).trim()).filter(Boolean))];
+    return [...new Set(value.map((id) => String(id || '').trim()).filter(Boolean))];
   }
-  return String(value ?? '')
-    .split(/[\s,]+/)
-    .map((id) => id.trim())
-    .filter(Boolean);
+  return [
+    ...new Set(
+      String(value ?? '')
+        .split(/[\s,]+/)
+        .map((id) => id.trim())
+        .filter(Boolean),
+    ),
+  ];
 };
+
+const isHoneypotIpsKey = (key) => key === 'security.otpHoneypot.ips';
+const isDeferredDebitUserIdsKey = (key) => key === 'call.billing.deferredDebitUserIds';
+const isLivekitUserIdsKey = (key) => key === 'call.media.livekitUserIds';
 
 /**
  * Human-readable context for each runtime setting.
@@ -80,6 +85,16 @@ const CONFIG_META = {
   'call.billing.newUserDefaultDeferredDebit': {
     label: 'New users default to end debit',
     note: 'When ON, only accounts created after this switch get Deferred debit (settle at end). Existing users are never changed. Flip OFF later and new signups go back to Standard; already-deferred users keep their mode unless you edit them on User detail.',
+    group: 'Calling',
+  },
+  'call.media.livekitUserIds': {
+    label: 'LiveKit caller allowlist',
+    note: 'User IDs (UUIDs) that use LiveKit for NEW calls they initiate. Everyone else uses Agora. One id per line (or comma-separated). In-flight calls keep the provider pinned at initiate. Requires LIVEKIT_* env + livekit-server-sdk on the API.',
+    group: 'Calling',
+  },
+  'call.mediaProvider': {
+    label: 'Media provider (legacy)',
+    note: 'Deprecated. New-call routing uses “LiveKit caller allowlist” only. This value is ignored for provider selection; left for older rows.',
     group: 'Calling',
   },
   'wallet.lowBalanceAlertTokens': {
@@ -1401,28 +1416,32 @@ function EditConfigModal({ entry, onClose }) {
   // Some settings are genuinely textual (the default discovery language), so the
   // editor cannot assume a number - coercing one would save NaN.
   const isDeferredDebitUserIds = isDeferredDebitUserIdsKey(entry.key);
+  const isLivekitUserIds = isLivekitUserIdsKey(entry.key);
   const isText =
     !isBoolean &&
     !isDeferredDebitUserIds &&
+    !isLivekitUserIds &&
     (typeof entry.value === 'string' || entry.type === 'string');
   const isDeliveryMode = entry.key === 'otp.whatsapp.deliveryMode';
   const isFirstPaymentBonusMode = entry.key === 'payment.firstPaymentBonus.mode';
   const isSelectEnum = isDeliveryMode || isFirstPaymentBonusMode;
   const isHoneypotIps = isHoneypotIpsKey(entry.key);
-  const [value, setValue] = useState(
-    isDeferredDebitUserIds
+  const [value, setValue] = useState(() =>
+    isDeferredDebitUserIds || isLivekitUserIds
       ? parseUserIdList(entry.value).join('\n')
       : entry.value,
   );
   const [description, setDescription] = useState(entry.description || '');
   const honeypotIpCount = isHoneypotIps ? parseIpList(value).length : 0;
   const deferredUserIdCount = isDeferredDebitUserIds ? parseUserIdList(value).length : 0;
+  const livekitUserCount = isLivekitUserIds ? parseUserIdList(value).length : 0;
 
   const coercedValue = () => {
+    if (isLivekitUserIds) return parseUserIdList(value);
     if (isBoolean) return Boolean(value);
     // Send JSON string of the full UUID list — survives proxies and always stores many IDs.
     if (isDeferredDebitUserIds) return JSON.stringify(parseUserIdList(value));
-    if (isText || isSelectEnum) return String(value);
+    if (isText || isSelectEnum || isHoneypotIps) return String(value);
     return Number(value);
   };
 
@@ -1441,9 +1460,10 @@ function EditConfigModal({ entry, onClose }) {
   });
 
   const meta = CONFIG_META[entry.key] || {};
-  const changed = isDeferredDebitUserIds
-    ? parseUserIdList(value).join(',') !== parseUserIdList(entry.value).join(',')
-    : String(value) !== String(entry.value);
+  const changed =
+    isDeferredDebitUserIds || isLivekitUserIds
+      ? parseUserIdList(value).join(',') !== parseUserIdList(entry.value).join(',')
+      : String(value) !== String(entry.value);
 
   return (
     <Modal
@@ -1451,7 +1471,7 @@ function EditConfigModal({ entry, onClose }) {
       onClose={onClose}
       title={meta.label || entry.key}
       description={entry.key}
-      size={isHoneypotIps || isDeferredDebitUserIds ? 'lg' : 'md'}
+      size={isHoneypotIps || isDeferredDebitUserIds || isLivekitUserIds ? 'lg' : 'md'}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -1528,6 +1548,21 @@ function EditConfigModal({ entry, onClose }) {
               placeholder={'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx\nyyyyyyyy-yyyy-yyyy-yyyy-yyyyyyyyyyyy'}
             />
           </Field>
+        ) : isLivekitUserIds ? (
+          <Field
+            label="LiveKit caller user IDs"
+            required
+            hint={`${livekitUserCount} user${livekitUserCount === 1 ? '' : 's'} · one UUID per line (or comma-separated). These callers get LiveKit; all others Agora.`}
+          >
+            <Textarea
+              autoFocus
+              rows={12}
+              className="font-mono text-xs leading-relaxed"
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              placeholder={'a1b2c3d4-e5f6-7890-abcd-ef1234567890\n11111111-2222-4333-8444-555555555555'}
+            />
+          </Field>
         ) : (
           <Field label="Value" required hint={meta.unit}>
             <Input
@@ -1562,6 +1597,13 @@ function EditConfigModal({ entry, onClose }) {
                 Updating deferred-debit callers:{' '}
                 <span className="font-medium text-ink-900">
                   {parseUserIdList(entry.value).length} → {deferredUserIdCount} userIds
+                </span>
+              </p>
+            ) : isLivekitUserIds ? (
+              <p className="text-ink-600">
+                Updating LiveKit allowlist:{' '}
+                <span className="font-medium text-ink-900">
+                  {parseUserIdList(entry.value).length} → {livekitUserCount} users
                 </span>
               </p>
             ) : (
@@ -1646,10 +1688,12 @@ export function ConfigPage() {
               const isBoolean = typeof entry.value === 'boolean';
               const isHoneypotIps = isHoneypotIpsKey(entry.key);
               const isDeferredDebitUserIds = isDeferredDebitUserIdsKey(entry.key);
+              const isLivekitUserIds = isLivekitUserIdsKey(entry.key);
               const honeypotIps = isHoneypotIps ? parseIpList(entry.value) : [];
               const deferredUserIds = isDeferredDebitUserIds
                 ? parseUserIdList(entry.value)
                 : [];
+              const livekitUserIds = isLivekitUserIds ? parseUserIdList(entry.value) : [];
 
               return (
                 <div
@@ -1720,10 +1764,37 @@ export function ConfigPage() {
                         </div>
                       </div>
                     )}
+
+                    {isLivekitUserIds && (
+                      <div className="mt-2 min-w-0 max-w-full">
+                        <div className="mb-1.5 flex flex-wrap items-center gap-2">
+                          <Badge tone="neutral">
+                            {livekitUserIds.length} user{livekitUserIds.length === 1 ? '' : 's'}
+                          </Badge>
+                        </div>
+                        <div className="max-h-48 overflow-y-auto rounded-lg border border-ink-100 bg-ink-50/60 p-2">
+                          <div className="flex flex-wrap gap-1.5">
+                            {livekitUserIds.map((id, index) => (
+                              <code
+                                key={`${id}-${index}`}
+                                className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-ink-700 ring-1 ring-ink-100"
+                              >
+                                {id}
+                              </code>
+                            ))}
+                            {!livekitUserIds.length && (
+                              <span className="text-xs text-ink-400">
+                                No users — all callers use Agora
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex shrink-0 items-center gap-3">
-                    {!isHoneypotIps && !isDeferredDebitUserIds && (
+                    {!isHoneypotIps && !isDeferredDebitUserIds && !isLivekitUserIds && (
                       <div className="max-w-xs text-right">
                         {isBoolean ? (
                           <Badge tone={entry.value ? 'success' : 'neutral'}>
