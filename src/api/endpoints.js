@@ -46,6 +46,7 @@ export const usersApi = {
   setPaymentMarket: (id, body) => put(`/admin/users/${id}/payment-market`, body),
   setCallBillingMode: (id, body) => put(`/admin/users/${id}/call-billing-mode`, body),
   setAgoraConnectMode: (id, body) => put(`/admin/users/${id}/agora-connect-mode`, body),
+  setCallMediaProvider: (id, body) => put(`/admin/users/${id}/call-media-provider`, body),
 };
 
 // --- Listener applications --------------------------------------------------

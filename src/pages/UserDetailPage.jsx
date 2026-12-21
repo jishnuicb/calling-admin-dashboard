@@ -83,6 +83,65 @@ function agoraConnectModeLabel(mode) {
   return 'Legacy — billing on accept';
 }
 
+function callMediaProviderLabel(provider) {
+  if (provider === 'LIVEKIT') return 'LiveKit';
+  return 'Agora (default)';
+}
+
+function CallMediaProviderCard({ user }) {
+  const { can } = useAuth();
+  const canWrite = can(P.USERS_WRITE);
+  const [provider, setProvider] = useState(user.callMediaProvider || 'AGORA');
+
+  useEffect(() => {
+    setProvider(user.callMediaProvider || 'AGORA');
+  }, [user.callMediaProvider, user.id]);
+
+  const save = useApiMutation({
+    mutationFn: () =>
+      usersApi.setCallMediaProvider(user.id, {
+        callMediaProvider: provider,
+      }),
+    successMessage: 'Call media provider updated',
+    invalidate: [qk.user(user.id), ['users']],
+  });
+
+  const dirty = (user.callMediaProvider || 'AGORA') !== provider;
+
+  return (
+    <Card
+      title="Call media provider"
+      description="Which media stack this caller uses for new calls. Agora is the default. LiveKit needs LIVEKIT_* env on the API and a compatible app. Prefer this over Config → LiveKit caller allowlist."
+    >
+      <div className="flex flex-wrap items-end gap-3">
+        <Field label="Media channel" className="min-w-[280px]">
+          <Select
+            value={provider}
+            disabled={!canWrite || user.status === 'DELETED'}
+            onChange={(e) => setProvider(e.target.value)}
+          >
+            <option value="AGORA">Agora (default)</option>
+            <option value="LIVEKIT">LiveKit</option>
+          </Select>
+        </Field>
+        {canWrite && user.status !== 'DELETED' ? (
+          <Button onClick={() => save.mutate()} loading={save.isPending} disabled={!dirty}>
+            Save
+          </Button>
+        ) : null}
+      </div>
+      <p className="mt-2 text-xs text-ink-500">
+        Current:{' '}
+        <span className="font-medium text-ink-700">
+          {callMediaProviderLabel(user.callMediaProvider)}
+        </span>
+        . Applies to new calls only when this user is the caller (pinned at initiate).
+      </p>
+      {save.error ? <ErrorState error={save.error} compact /> : null}
+    </Card>
+  );
+}
+
 function AgoraConnectModeCard({ user }) {
   const { can } = useAuth();
   const canWrite = can(P.USERS_WRITE);
@@ -896,6 +955,7 @@ export function UserDetailPage() {
         )}
 
         <CallBillingModeCard user={user} />
+        <CallMediaProviderCard user={user} />
         <AgoraConnectModeCard user={user} />
         <PaymentMarketCard user={user} />
         <GenderCard user={user} />
@@ -933,6 +993,10 @@ export function UserDetailPage() {
               {
                 label: 'Call billing mode',
                 value: callBillingModeLabel(user.callBillingMode),
+              },
+              {
+                label: 'Call media provider',
+                value: callMediaProviderLabel(user.callMediaProvider),
               },
               {
                 label: 'Agora connect mode',

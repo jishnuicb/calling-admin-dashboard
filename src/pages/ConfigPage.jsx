@@ -102,12 +102,12 @@ const CONFIG_META = {
   },
   'call.media.livekitUserIds': {
     label: 'LiveKit caller allowlist',
-    note: 'User IDs (UUIDs) that use LiveKit for NEW calls they initiate. Everyone else uses Agora. One id per line (or comma-separated). In-flight calls keep the provider pinned at initiate. Requires LIVEKIT_* env + livekit-server-sdk on the API.',
+    note: 'Legacy fallback. Prefer User detail → Call media provider. This list still ORs with per-user LIVEKIT. Empty + AGORA on user = Agora. One id per line. In-flight calls keep the provider pinned at initiate.',
     group: 'Calling',
   },
   'call.mediaProvider': {
     label: 'Media provider (legacy)',
-    note: 'Deprecated. New-call routing uses “LiveKit caller allowlist” only. This value is ignored for provider selection; left for older rows.',
+    note: 'Deprecated. Prefer User detail → Call media provider (default Agora). This value is ignored for provider selection; left for older rows.',
     group: 'Calling',
   },
   'wallet.lowBalanceAlertTokens': {
