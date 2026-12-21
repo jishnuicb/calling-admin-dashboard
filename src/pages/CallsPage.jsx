@@ -118,12 +118,22 @@ export function CallsPage() {
     },
     {
       key: 'billingMethod',
-      header: 'Method',
+      header: 'Billing',
       render: (row) =>
         row.deferredWalletDebit ? (
           <Badge tone="info">deferred</Badge>
         ) : (
           <Badge tone="neutral">standard</Badge>
+        ),
+    },
+    {
+      key: 'agoraConnectMode',
+      header: 'Connect',
+      render: (row) =>
+        row.agoraConnectMode === 'webhook' ? (
+          <Badge tone="info">webhook</Badge>
+        ) : (
+          <Badge tone="neutral">legacy</Badge>
         ),
     },
     {

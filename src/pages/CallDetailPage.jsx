@@ -240,6 +240,15 @@ export function CallDetailPage() {
                   <Badge tone="neutral">Standard (mid-call debit)</Badge>
                 ),
               },
+              {
+                label: 'Agora connect',
+                value:
+                  call.agoraConnectMode === 'webhook' ? (
+                    <Badge tone="info">Webhook — billing after Agora join</Badge>
+                  ) : (
+                    <Badge tone="neutral">Legacy — billing on accept</Badge>
+                  ),
+              },
               { label: 'Call type', value: <Badge tone="brand">{call.callType}</Badge> },
               { label: 'Session id', value: call.callSessionId || call.id, mono: true },
               { label: 'Channel', value: call.channelName, mono: true },
