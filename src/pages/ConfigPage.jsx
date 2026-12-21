@@ -92,7 +92,12 @@ const CONFIG_META = {
   },
   'call.agoraConnect.webhookForAll': {
     label: 'Agora webhook connect for all callers',
-    note: 'When ON, every new call uses webhook connect mode. Prefer per-user on User detail. Only turn on after FE supports it.',
+    note: 'When ON, every new call uses webhook connect mode. Prefer per-user on User detail, or “New users default to webhook connect” below. Only turn on after FE supports it.',
+    group: 'Calling',
+  },
+  'call.agoraConnect.newUserDefaultWebhook': {
+    label: 'New users default to webhook connect',
+    note: 'When ON, only accounts created after this switch get Agora connect mode WEBHOOK (billing after join). Existing users are never changed. Flip OFF later and new signups go back to Legacy; already-webhook users keep their mode unless you edit them on User detail. Only enable after FE supports post-connect.',
     group: 'Calling',
   },
   'wallet.lowBalanceAlertTokens': {
