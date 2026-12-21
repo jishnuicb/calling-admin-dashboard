@@ -235,7 +235,13 @@ const CONFIG_META = {
   },
   'discovery.showBusyUsers': {
     label: 'Show busy users',
-    note: 'When on, the app may show busy listeners/users in discovery. When off, the app should hide busy users. Returned as showBusyUsers on GET /app/settings. Default on.',
+    note: 'When on, discovery may show all busy listeners. When off, busy users are hidden except for discovery.busyUsersCountWhenHidden (0 = hide all). Returned as showBusyUsers on GET /app/settings. Default on.',
+    group: 'Discovery',
+  },
+  'discovery.busyUsersCountWhenHidden': {
+    label: 'Busy users to show when hidden',
+    unit: 'count',
+    note: 'Used only when “Show busy users” is off. How many busy listeners may still appear in discovery (0, 1, 2, …). 0 = hide every busy user. Returned as busyUsersCountWhenHidden on GET /app/settings. Default 0.',
     group: 'Discovery',
   },
   'fakeListeners.enabled': {
