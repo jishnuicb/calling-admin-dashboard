@@ -240,6 +240,15 @@ export function CallDetailPage() {
                   <Badge tone="neutral">Standard (mid-call debit)</Badge>
                 ),
               },
+              {
+                label: 'Media channel',
+                value:
+                  call.mediaProvider === 'livekit' ? (
+                    <Badge tone="info">LiveKit</Badge>
+                  ) : (
+                    <Badge tone="neutral">Agora</Badge>
+                  ),
+              },
               { label: 'Call type', value: <Badge tone="brand">{call.callType}</Badge> },
               { label: 'Session id', value: call.callSessionId || call.id, mono: true },
               { label: 'Channel', value: call.channelName, mono: true },
@@ -317,9 +326,9 @@ export function CallDetailPage() {
                     }
                   >
                     {call.endReason === 'CALLER_AGORA_DISCONNECT_TIMEOUT'
-                      ? 'server ended — caller left agora'
+                      ? 'server ended — caller left media channel'
                       : call.endReason === 'LISTENER_AGORA_DISCONNECT_TIMEOUT'
-                        ? 'server ended — listener left agora'
+                        ? 'server ended — listener left media channel'
                         : call.endReason.replace(/_/g, ' ').toLowerCase()}
                   </Badge>
                 ) : null,

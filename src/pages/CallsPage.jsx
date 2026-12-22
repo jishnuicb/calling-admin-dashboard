@@ -127,6 +127,16 @@ export function CallsPage() {
         ),
     },
     {
+      key: 'mediaProvider',
+      header: 'Media',
+      render: (row) =>
+        row.mediaProvider === 'livekit' ? (
+          <Badge tone="info">LiveKit</Badge>
+        ) : (
+          <Badge tone="neutral">Agora</Badge>
+        ),
+    },
+    {
       key: 'ringAck',
       header: 'Ring ACK',
       render: (row) => {
@@ -252,9 +262,9 @@ export function CallsPage() {
             }
           >
             {row.endReason === 'CALLER_AGORA_DISCONNECT_TIMEOUT'
-              ? 'server ended — caller left agora'
+              ? 'server ended — caller left media channel'
               : row.endReason === 'LISTENER_AGORA_DISCONNECT_TIMEOUT'
-                ? 'server ended — listener left agora'
+                ? 'server ended — listener left media channel'
                 : row.endReason.replace(/_/g, ' ').toLowerCase()}
           </Badge>
         ) : (
