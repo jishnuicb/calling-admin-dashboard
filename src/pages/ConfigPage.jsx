@@ -244,6 +244,11 @@ const CONFIG_META = {
     note: 'Used only when “Show busy users” is off. How many busy listeners may still appear in discovery (0, 1, 2, …). 0 = hide every busy user. Returned as busyUsersCountWhenHidden on GET /app/settings. Default 0.',
     group: 'Discovery',
   },
+  'app.xmasHat': {
+    label: 'Christmas hat design',
+    note: 'FE flag only (GET /app/settings → xmasHat). When on, apps show Christmas hat / seasonal UI. Enable for holiday days; off by default.',
+    group: 'App design',
+  },
   'fakeListeners.enabled': {
     label: 'Always-busy decoy listeners enabled',
     note: 'When on, up to maxActive marked decoys stay in the caller list as busy. Managed on the Fake listeners page.',
