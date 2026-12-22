@@ -87,14 +87,24 @@ const CONFIG_META = {
     note: 'When ON, only accounts created after this switch get Deferred debit (settle at end). Existing users are never changed. Flip OFF later and new signups go back to Standard; already-deferred users keep their mode unless you edit them on User detail.',
     group: 'Calling',
   },
+  'call.media.livekitForAll': {
+    label: 'Force LiveKit for all calls',
+    note: 'When ON, every NEW call uses LiveKit (ignores User detail AGORA and the allowlist until you turn this off). When OFF, routing uses User detail → allowlist → Agora. In-flight calls keep the provider pinned at initiate. Requires LIVEKIT_* env.',
+    group: 'Calling',
+  },
+  'call.media.newUserDefaultLivekit': {
+    label: 'New users default to LiveKit',
+    note: 'When ON, only accounts created after this switch get LiveKit on User detail. Existing users are never changed. Flip OFF later and new signups go back to Agora; already-LiveKit users keep their mode unless you edit them on User detail.',
+    group: 'Calling',
+  },
   'call.media.livekitUserIds': {
     label: 'LiveKit caller allowlist',
-    note: 'User IDs (UUIDs) that use LiveKit for NEW calls they initiate. Everyone else uses Agora. One id per line (or comma-separated). In-flight calls keep the provider pinned at initiate. Requires LIVEKIT_* env + livekit-server-sdk on the API.',
+    note: 'Legacy fallback. Prefer User detail → Call media provider, or the toggles above. These UUIDs still get LiveKit when their user flag is AGORA and livekitForAll is off. One id per line. In-flight calls keep the provider pinned at initiate.',
     group: 'Calling',
   },
   'call.mediaProvider': {
     label: 'Media provider (legacy)',
-    note: 'Deprecated. New-call routing uses “LiveKit caller allowlist” only. This value is ignored for provider selection; left for older rows.',
+    note: 'Deprecated. New-call routing uses livekitForAll → User detail → allowlist. This value is ignored for provider selection; left for older rows.',
     group: 'Calling',
   },
   'wallet.lowBalanceAlertTokens': {
