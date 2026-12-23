@@ -1,6 +1,6 @@
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { CreditCard, Download } from 'lucide-react';
+import { ChevronRight, CreditCard, Download } from 'lucide-react';
 import { paymentsApi } from '../api/endpoints';
 import { qk } from '../api/queryKeys';
 import { DataTable, FilterBar, Pagination } from '../components/DataTable';
@@ -164,10 +164,20 @@ export function PaymentsPage() {
         title="Payments"
         description="Cashfree transactions. A wallet is credited only after a signature-verified webhook, so a payment without a credited timestamp never moved tokens."
         actions={
-          <Button variant="secondary" onClick={exportCsv}>
-            <Download className="size-4" />
-            Export CSV
-          </Button>
+          <>
+            <Button
+              variant="secondary"
+              disabled={!data?.meta?.hasNextPage && (data?.meta?.page || 1) >= (data?.meta?.totalPages || 1)}
+              onClick={() => table.setPage((data?.meta?.page || table.page || 1) + 1)}
+            >
+              Next
+              <ChevronRight className="size-4" />
+            </Button>
+            <Button variant="secondary" onClick={exportCsv}>
+              <Download className="size-4" />
+              Export CSV
+            </Button>
+          </>
         }
       />
 

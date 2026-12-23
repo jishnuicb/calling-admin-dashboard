@@ -19,8 +19,8 @@ function Board({ title, subtitle, rows, named }) {
       {!rows.length ? (
         <EmptyState
           icon={Trophy}
-          title="No CALL earnings in this window"
-          description="Only kind=CALL earnings count (bonuses/incentives excluded)."
+          title="No earnings in this window"
+          description="Current week: CALL + daily-hour bonus. Previous week: CALL + weekly or daily bonus (one only). Incentives excluded."
         />
       ) : (
         <div className="overflow-x-auto">
@@ -74,7 +74,7 @@ export function TopEarnersPage() {
     <div className="space-y-6">
       <PageHeader
         title="Top earners"
-        description="IST weeks. Current week (Mon → now): CALL only. Previous week (Mon–Sun): CALL + weekly or daily bonus (one only; not both; not incentives)."
+        description="IST weeks. Current week (Mon → now): CALL + daily-hour bonus (no weekly). Previous week (Mon–Sun): CALL + weekly or daily bonus (one only; not both; not incentives)."
         actions={
           <Button variant="secondary" onClick={() => refetch()} loading={isFetching}>
             Refresh

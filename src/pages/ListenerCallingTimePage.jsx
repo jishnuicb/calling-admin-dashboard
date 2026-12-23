@@ -27,7 +27,7 @@ import {
   PageHeader,
   Select,
 } from '../components/ui';
-import { useTableState } from '../hooks/useTableState';
+import { buildPageMeta, useTableState } from '../hooks/useTableState';
 import { fmtDateTime } from '../lib/format';
 
 const MONTH_LABELS = [
@@ -548,6 +548,13 @@ export function ListenerCallingTimePage() {
   const summary = data?.summary;
   const rows = data?.data || [];
   const pagination = data?.pagination;
+  const pageMeta = pagination
+    ? buildPageMeta({
+        page: pagination.page,
+        limit: pagination.limit,
+        total: pagination.total,
+      })
+    : null;
   const weekOptions = summary?.weeksInMonth?.length ? summary.weeksInMonth : weeksForMonth;
   const selectedWeek = weekOptions.find((w) => String(w.week) === String(table.filters.week));
   const maxMonth = toMonthValue();
@@ -565,9 +572,19 @@ export function ListenerCallingTimePage() {
         title="Listener calling time"
         description="Daily (IST day) or weekly (Mon–Sun) calling time. Existing weekly filters unchanged."
         actions={
-          <Button variant="secondary" onClick={() => refetch()} loading={isFetching}>
-            Refresh data
-          </Button>
+          <>
+            <Button
+              variant="secondary"
+              disabled={!pageMeta?.hasNextPage}
+              onClick={() => table.setPage((pageMeta?.page || 1) + 1)}
+            >
+              Next
+              <ChevronRight className="size-4" />
+            </Button>
+            <Button variant="secondary" onClick={() => refetch()} loading={isFetching}>
+              Refresh data
+            </Button>
+          </>
         }
       />
 
@@ -836,17 +853,12 @@ export function ListenerCallingTimePage() {
               </table>
             </div>
 
-            {pagination && pagination.totalPages > 1 && (
-              <div className="border-t border-ink-100 p-3">
-                <Pagination
-                  page={pagination.page}
-                  limit={pagination.limit}
-                  total={pagination.total}
-                  totalPages={pagination.totalPages}
-                  onPageChange={table.setPage}
-                  onLimitChange={table.changeLimit}
-                />
-              </div>
+            {pageMeta && (
+              <Pagination
+                meta={pageMeta}
+                onPageChange={table.setPage}
+                onLimitChange={table.changeLimit}
+              />
             )}
           </>
         )}
