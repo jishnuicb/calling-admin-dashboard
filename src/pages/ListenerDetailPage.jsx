@@ -8,6 +8,7 @@ import {
   Clock,
   Eye,
   EyeOff,
+  Gift,
   PauseCircle,
   Pencil,
   PlayCircle,
@@ -290,6 +291,80 @@ function EditProfileModal({ application, onClose }) {
           <p className="text-sm text-amber-700">Select at least one language before saving.</p>
         ) : null}
         {mutation.error ? <ErrorState error={mutation.error} compact /> : null}
+      </div>
+    </Modal>
+  );
+}
+
+function GrantRewardModal({ application, onClose }) {
+  const [amountRupees, setAmountRupees] = useState('');
+  const [title, setTitle] = useState('');
+  const [subtitle, setSubtitle] = useState('');
+
+  const mutation = useApiMutation({
+    mutationFn: () =>
+      listenersApi.grantReward(application.id, {
+        amountRupees: Number(amountRupees),
+        title: title.trim(),
+        subtitle: subtitle.trim() || undefined,
+      }),
+    successMessage: 'Reward credited to listener earnings',
+    invalidate: [['earnings'], qk.earningsSummary({ listenerUserId: application.userId }), qk.listener(application.id)],
+    onSuccess: onClose,
+  });
+
+  const amountOk = Number(amountRupees) > 0 && Number.isFinite(Number(amountRupees));
+  const canSubmit = amountOk && title.trim().length > 0;
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title="Give reward (₹)"
+      description={`Credit a rupee reward to ${application.displayName || 'this listener'}'s pending earnings. It appears in their earnings history with your title and subtitle.`}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            onClick={() => mutation.mutate()}
+            loading={mutation.isPending}
+            disabled={!canSubmit}
+          >
+            Credit reward
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        {mutation.error && <ErrorState error={mutation.error} compact />}
+        <Field label="Amount (₹)" hint="Up to 2 decimal places. Adds to pending earnings (INR), not the token wallet.">
+          <Input
+            type="number"
+            min="0.01"
+            step="0.01"
+            value={amountRupees}
+            onChange={(e) => setAmountRupees(e.target.value)}
+            placeholder="e.g. 100"
+          />
+        </Field>
+        <Field label="Title" hint="Shown on the earnings line (required).">
+          <Input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            maxLength={200}
+            placeholder="e.g. Festival bonus"
+          />
+        </Field>
+        <Field label="Subtitle" hint="Optional short line under the title.">
+          <Input
+            value={subtitle}
+            onChange={(e) => setSubtitle(e.target.value)}
+            maxLength={500}
+            placeholder="e.g. December special reward"
+          />
+        </Field>
       </div>
     </Modal>
   );
@@ -605,6 +680,7 @@ export function ListenerDetailPage() {
   const [notesOpen, setNotesOpen] = useState(false);
   const [notesHistoryOpen, setNotesHistoryOpen] = useState(false);
   const [payoutOpen, setPayoutOpen] = useState(false);
+  const [rewardOpen, setRewardOpen] = useState(false);
   const [editProfileOpen, setEditProfileOpen] = useState(false);
   const [notifyOpen, setNotifyOpen] = useState(false);
   const [decryptKey, setDecryptKey] = useState('');
@@ -981,6 +1057,12 @@ export function ListenerDetailPage() {
               >
                 <ShieldCheck className="size-4" />
                 Professional verify
+              </Button>
+            )}
+            {canManualPayout && (
+              <Button variant="secondary" onClick={() => setRewardOpen(true)}>
+                <Gift className="size-4" />
+                Give reward
               </Button>
             )}
             {canManualPayout && (
@@ -1847,6 +1929,9 @@ export function ListenerDetailPage() {
           userId={application.userId}
           userLabel={application.displayName || application.mobileNumber || application.userId}
         />
+      )}
+      {rewardOpen && (
+        <GrantRewardModal application={application} onClose={() => setRewardOpen(false)} />
       )}
       {payoutOpen && (
         <ManualPayoutModal application={application} onClose={() => setPayoutOpen(false)} />

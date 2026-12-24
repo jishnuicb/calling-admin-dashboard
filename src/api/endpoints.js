@@ -100,6 +100,8 @@ export const listenersApi = {
     post(`/admin/listeners/applications/${id}/daily-payout/retry-setup`, body || {}),
   updateDailyPayoutSettings: (id, body) =>
     patch(`/admin/listeners/applications/${id}/daily-payout/settings`, body),
+  /** Admin ₹ reward → PENDING ListenerEarning (ADMIN_REWARD) with title/subtitle. */
+  grantReward: (id, body) => post(`/admin/listeners/applications/${id}/rewards`, body),
   getOnlineTime: (params) => get('/admin/listeners/online-time', params),
   getListenerOnlineTime: (id, params) => get(`/admin/listeners/${id}/online-time`, params),
   getCallingTime: (params) => get('/admin/listeners/calling-time', params),
